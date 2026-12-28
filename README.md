@@ -1,13 +1,14 @@
-# Layout Remake
+# Layout Remake 0.1.0
 
 A Geode mod prototype for Geometry Dash, targeting Android 64-bit first.
 
-## Current prototype
+## Editor tools
 
-- **LAYOUT mode:** adds a four-bar starter pattern of spikes and raised blocks.
-- **DECO mode:** adds a simple geometric decoration row made from semi-transparent blocks.
-- **BPM setting:** choose a tempo from 40 to 300 BPM in the mod settings. The generator spaces objects against a calculated beat grid.
-- **Editor controls:** choose a mode and press Generate from the level editor.
+- **LAYOUT mode:** creates a four-bar starter pattern with spikes and raised blocks.
+- **DECO mode:** creates a simple geometric decoration row made from semi-transparent blocks.
+- **PREVIEW:** draws a translucent visual preview in the editor without adding gameplay objects to the level. Change mode to clear it, or press Generate to place the pattern.
+- **GENERATE:** creates the selected pattern in the current level.
+- **BPM setting:** choose a tempo from 40 to 300 BPM in the mod settings. Generated objects are spaced against a calculated beat grid.
 
 ## Android target
 
@@ -16,17 +17,16 @@ The first build target is **Android 64-bit (Android64 / arm64-v8a)**, intended f
 The Android package is built by GitHub Actions:
 
 1. Open the repository's **Actions** tab.
-2. Open the latest **Build Geode mod for Android** run.
-3. Download the `Layout-Remake-Android64` artifact after the build succeeds.
-4. Extract the `.geode` file.
-5. Install it using the Geode Android launcher / mod manager for your Geometry Dash installation.
+2. Open the latest successful **Build Geode mod for Android** run.
+3. Download the `Layout-Remake-Android64` artifact.
+4. Extract the archive and install the `.geode` file using the Geode Android launcher / mod manager.
 
 If installing manually, Geode's Android mod directory is:
 `/storage/emulated/0/Android/media/com.geode.launcher/game/geode/mods/`
 
 ## Important limitations
 
-This is an early prototype, not a finished smart generator. BPM is entered manually; the mod does **not** analyse the song audio or detect beats automatically. The current generator places a short pattern at a fixed starting X coordinate and does not yet adapt to existing gameplay, game mode, player physics, or level length. Use the editor's Undo command to remove the generated batch.
+This is an early prototype, not a finished smart generator. BPM is entered manually; the mod does **not** analyse song audio or detect beats automatically. The generator creates a short four-bar pattern at a fixed starting X coordinate and does not yet adapt to existing gameplay, game mode, player physics, or level length. The preview is a visual guide; it does not simulate collisions or certify that a generated layout is playable. Use the editor's Undo command to remove generated objects.
 
 The Android64 build is the first target. Windows support will be added in a separate build step later.
 
