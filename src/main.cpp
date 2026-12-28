@@ -44,6 +44,7 @@ class $modify(LayoutRemakeEditorUI, EditorUI) {
     bool init(LevelEditorLayer* editorLayer) {
         if (!EditorUI::init(editorLayer)) return false;
 
+        auto win = CCDirector::sharedDirector()->getWinSize();
         auto launcherMenu = CCMenu::create();
         auto launcher = CCMenuItemSpriteExtra::create(
             ButtonSprite::create("LR", 42, true, "goldFont.fnt", "GJ_button_04.png", 30.f, 0.8f),
@@ -52,7 +53,8 @@ class $modify(LayoutRemakeEditorUI, EditorUI) {
         if (!launcherMenu || !launcher) return true;
         launcher->setID("layout-remake-launcher"_spr);
         launcherMenu->addChild(launcher);
-        launcherMenu->setPosition({CCDirector::sharedDirector()->getWinSize().width - 34.f, 90.f});
+        // Keep the mod launcher in its own top-center area, away from editor build tools.
+        launcherMenu->setPosition({win.width * 0.5f, win.height - 42.f});
         launcherMenu->setID("layout-remake-launcher-menu"_spr);
         this->addChild(launcherMenu, 1000);
 
@@ -65,7 +67,7 @@ class $modify(LayoutRemakeEditorUI, EditorUI) {
             this, menu_selector(LayoutRemakeEditorUI::onGenerateLayout)
         );
         auto decoratedButton = CCMenuItemSpriteExtra::create(
-            ButtonSprite::create("DECORATED", 105, true, "goldFont.fnt", "GJ_button_02.png", 30.f, 0.65f),
+            ButtonSprite::create("DECO", 78, true, "goldFont.fnt", "GJ_button_02.png", 30.f, 0.7f),
             this, menu_selector(LayoutRemakeEditorUI::onGenerateDecorated)
         );
         if (!layoutButton || !decoratedButton) return true;
@@ -73,7 +75,8 @@ class $modify(LayoutRemakeEditorUI, EditorUI) {
         decoratedButton->setPosition({62.f, 0.f});
         panel->addChild(layoutButton);
         panel->addChild(decoratedButton);
-        panel->setPosition({CCDirector::sharedDirector()->getWinSize().width - 150.f, 90.f});
+        // The dedicated mode menu opens directly beneath the launcher.
+        panel->setPosition({win.width * 0.5f, win.height - 92.f});
         this->addChild(panel, 1000);
         return true;
     }
@@ -213,9 +216,11 @@ class $modify(LayoutRemakeEditorUI, EditorUI) {
         for (auto object : CCArrayExt<GameObject*>(objects)) {
             if (!object) continue;
             const int id = object->m_objectID;
-            // Keep decoration focused on structural/gameplay pieces, not triggers or existing deco.
-            if (id >= 1 && id <= 200 && id != 8 && id != 39 && id != 55 &&
-                !object->isTrigger() && !object->isSpecialObject()) {
+            // Decorate only objects with real collision geometry: solid blocks and slopes.
+            // Hazards, triggers, portals and non-solid decoration are deliberately excluded.
+            const auto type = object->m_objectType;
+            if (type == GameObjectType::Solid || type == GameObjectType::Slope ||
+                type == GameObjectType::CollisionObject) {
                 m_fields->m_decorTargets.push_back({id, object->getPosition()});
             }
         }
