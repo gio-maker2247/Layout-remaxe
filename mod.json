@@ -8,9 +8,9 @@
   },
   "id": "gio-maker2247.layout-remake",
   "name": "Layout Remake",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "developer": "gio-maker2247",
-  "description": "Dedicated editor menu with only LAYOUT and DECO. LAYOUT starts playtest and generates ahead of the player from live audio beat detection. DECO checks for an existing layout, then follows its solid-block path and decorates the blocks internally. No Generate or Preview buttons.",
+  "description": "Dedicated editor menu with LAYOUT and DECO. LAYOUT seeds objects immediately and continues generating ahead of the player using live audio transients with a progress fallback. DECO overlays layered Geometry Dash block objects on existing solid blocks and slopes. No Generate or Preview buttons.",
   "settings": {},
   "tags": [
     "editor",
