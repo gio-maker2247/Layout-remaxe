@@ -16,15 +16,14 @@ class $modify(EditorUI) {
             return false;
         }
 
-        // Same original Layout Generator button placement and actions.
-        // Text label is used instead of the upstream sprite asset.
-        auto buildSprite = ButtonSprite::create("LAYOUT");
+        auto buildSprite = ButtonSprite::createWithSpriteFrameName("button.png"_spr);
         buildSprite->setScale(0.83f);
         auto buildButton = CCMenuItemSpriteExtra::create(
             buildSprite, getBuilder(), menu_selector(LayoutGeneratorLayer::onBuildButton));
         buildButton->setID("build-button"_spr);
 
         auto settingsSprite = CircleButtonSprite::createWithSpriteFrameName(
+            // @geode-ignore(unknown-resource)
             "geode.loader/settings.png", 1.f, CircleBaseColor::DarkAqua);
         settingsSprite->setScale(0.83f);
         auto settingsButton = CCMenuItemSpriteExtra::create(
@@ -32,7 +31,6 @@ class $modify(EditorUI) {
         settingsButton->setID("settings-button"_spr);
 
         auto menu = getChildByID("playback-menu");
-        if (!menu) return true;
         menu->addChild(buildButton);
         menu->addChild(settingsButton);
         m_uiItems->addObject(buildButton);

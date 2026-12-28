@@ -132,5 +132,12 @@
     "editor",
     "utility",
     "offline"
-  ]
+  ],
+  "resources": {
+    "spritesheets": {
+      "UISheet": [
+        "resources/*.png"
+      ]
+    }
+  }
 }
