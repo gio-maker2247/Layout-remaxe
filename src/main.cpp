@@ -93,6 +93,12 @@ class $modify(LayoutRemakeEditorUI, EditorUI) {
         return true;
     }
 
+    void onExit() {
+        clearPreview();
+        s_editorLayer = nullptr;
+        EditorUI::onExit();
+    }
+
     void onSelectLayout(CCObject*) {
         clearPreview();
         s_mode = GeneratorMode::Layout;
