@@ -144,7 +144,7 @@ class $modify(LayoutRemakeEditorUI, EditorUI) {
         if (auto panel = this->getChildByID("layout-remake-panel"_spr)) panel->setVisible(true);
     }
 
-    float playerX() const {
+    float playerX() {
         auto layer = LevelEditorLayer::get();
         if (!layer || !layer->m_player1) return m_fields->m_startX;
         return layer->m_player1->getPositionX();
