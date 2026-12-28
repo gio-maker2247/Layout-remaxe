@@ -350,7 +350,6 @@ class $modify(LayoutRemakeEditorUI, EditorUI) {
         setProgressText(text);
         m_workMode = WorkMode::None;
         m_finishedSeconds = 2.5f;
-        this->unschedule(schedule_selector(LayoutRemakeEditorUI::updateWork));
         if (auto panel = this->getChildByID("layout-remake-panel"_spr)) panel->setVisible(true);
     }
 
