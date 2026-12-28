@@ -440,7 +440,7 @@ class $modify(LayoutRemakeEditorUI, EditorUI) {
             m_fields->m_workMode = WorkMode::GenerateLayout;
             m_fields->m_workIndex = 0;
             m_fields->m_generatedObjects = 0;
-            setProgressText(fmt::format("Song: {} — layout is generating", m_fields->m_songAnalysis.songName));
+            setProgressText(fmt::format("Song: {}, layout is generating", m_fields->m_songAnalysis.songName));
         }
 
         if (m_fields->m_workMode == WorkMode::GenerateLayout) {
