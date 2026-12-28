@@ -10,15 +10,6 @@
   "name": "Layout Remake",
   "version": "0.1.0",
   "developer": "gio-maker2247",
-  "description": "A beat-grid layout and decoration generator for Geometry Dash.",
-  "settings": {
-    "bpm": {
-      "name": "Song BPM",
-      "description": "Set the song tempo. Generated objects are spaced against this beat grid.",
-      "type": "int",
-      "default": 120,
-      "min": 40,
-      "max": 300
-    }
-  }
+  "description": "Analyzes the selected level song to generate a beat-synchronized gameplay layout, then decorates selected layout objects.",
+  "settings": {}
 }
