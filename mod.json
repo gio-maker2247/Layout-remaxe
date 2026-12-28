@@ -1,0 +1,14 @@
+{
+  "geode": ">=4.0.0",
+  "gd": {
+    "win": "2.2091",
+    "android": "2.2091",
+    "mac": "2.2091",
+    "ios": "2.2091"
+  },
+  "id": "gio-maker2247.layout-remake",
+  "name": "Layout Remake",
+  "version": "0.1.0",
+  "developer": "gio-maker2247",
+  "description": "A planned music-synced layout and decoration generator for Geometry Dash."
+}
