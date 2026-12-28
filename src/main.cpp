@@ -17,6 +17,8 @@ constexpr float kGroundY = 105.f;
 constexpr float kMaxGeneratedDistance = 60000.f;
 constexpr int kSpikeID = 8;
 constexpr int kBlockID = 1;
+constexpr int kOverlayBlockID = 2;
+constexpr int kGeneratedTag = 92741;
 
 void showMessage(const char* title, const std::string& message) {
     FLAlertLayer::create(title, message, "OK")->show();
@@ -219,6 +221,12 @@ class $modify(LayoutRemakeEditorUI, EditorUI) {
             failWork("The editor playtest could not be started.");
             return;
         }
+        // Seed the track immediately so the mode visibly creates gameplay even
+        // before the first FFT transient is reported by the audio engine.
+        if (mode == WorkMode::LayoutPlaytest) {
+            spawnLayoutGroup(m_fields->m_startX + 360.f, 0);
+            m_fields->m_lastGeneratedX = m_fields->m_startX + 510.f;
+        }
         this->schedule(schedule_selector(LayoutRemakeEditorUI::updateWork), 0.03f);
     }
 
@@ -254,7 +262,8 @@ class $modify(LayoutRemakeEditorUI, EditorUI) {
             // Decorate only objects with real collision geometry: solid blocks and slopes.
             // Hazards, triggers, portals and non-solid decoration are deliberately excluded.
             const auto type = object->m_objectType;
-            if (type == GameObjectType::Solid || type == GameObjectType::Slope) {
+            if ((type == GameObjectType::Solid || type == GameObjectType::Slope) &&
+                object->getTag() != kGeneratedTag) {
                 m_fields->m_decorTargets.push_back({id, object->getPosition()});
             }
         }
@@ -268,38 +277,49 @@ class $modify(LayoutRemakeEditorUI, EditorUI) {
         beginAutomaticPlaytest(WorkMode::DecoratePlaytest);
     }
 
+    void spawnLayoutGroup(float objectX, int pattern) {
+        if (pattern == 0) {
+            if (this->createObject(kSpikeID, {objectX, kGroundY}))
+                ++m_fields->m_generatedObjects;
+            if (this->createObject(kBlockID, {objectX + 45.f, kGroundY + 30.f}))
+                ++m_fields->m_generatedObjects;
+            m_fields->m_lastGeneratedX = objectX + 180.f;
+        } else if (pattern == 1) {
+            for (int i = 0; i < 3; ++i) {
+                if (this->createObject(kSpikeID, {objectX + i * 45.f, kGroundY}))
+                    ++m_fields->m_generatedObjects;
+            }
+            m_fields->m_lastGeneratedX = objectX + 225.f;
+        } else if (pattern == 2) {
+            if (this->createObject(kBlockID, {objectX, kGroundY + 30.f}))
+                ++m_fields->m_generatedObjects;
+            if (this->createObject(kBlockID, {objectX + 60.f, kGroundY + 60.f}))
+                ++m_fields->m_generatedObjects;
+            m_fields->m_lastGeneratedX = objectX + 210.f;
+        } else {
+            if (this->createObject(kSpikeID, {objectX, kGroundY}))
+                ++m_fields->m_generatedObjects;
+            if (this->createObject(kSpikeID, {objectX + 90.f, kGroundY}))
+                ++m_fields->m_generatedObjects;
+            m_fields->m_lastGeneratedX = objectX + 240.f;
+        }
+    }
+
     void updateLayoutDuringPlaytest(LevelEditorLayer* layer) {
         const float x = playerX();
         auto* audio = static_cast<LayoutRemakeAudio*>(FMODAudioEngine::sharedEngine());
         float beatStrength = 0.f;
+        const bool beat = audio && audio->layoutRemakeConsumeBeat(beatStrength);
 
-        // A new obstacle group is created only when the live audio spectrum detects
-        // a transient beat. Its X position is based on the player's current progress,
-        // so the distance between groups follows the actual rhythm of the song.
-        if (audio && audio->layoutRemakeConsumeBeat(beatStrength)) {
-            const float objectX = std::max(x + 300.f, m_fields->m_lastGeneratedX);
-            const int pattern = m_fields->m_beatCount++ % 4;
-            if (pattern == 0) {
-                if (this->createObject(kSpikeID, {objectX, kGroundY}))
-                    ++m_fields->m_generatedObjects;
-                m_fields->m_lastGeneratedX = objectX + 90.f;
-            } else if (pattern == 1) {
-                if (this->createObject(kBlockID, {objectX, kGroundY + 30.f}))
-                    ++m_fields->m_generatedObjects;
-                m_fields->m_lastGeneratedX = objectX + 90.f;
-            } else if (pattern == 2) {
-                if (this->createObject(kSpikeID, {objectX, kGroundY}))
-                    ++m_fields->m_generatedObjects;
-                if (this->createObject(kSpikeID, {objectX + 45.f, kGroundY}))
-                    ++m_fields->m_generatedObjects;
-                m_fields->m_lastGeneratedX = objectX + 135.f;
-            } else {
-                const int id = beatStrength > 1.8f ? kBlockID : kSpikeID;
-                const float y = id == kBlockID ? kGroundY + 30.f : kGroundY;
-                if (this->createObject(id, {objectX, y}))
-                    ++m_fields->m_generatedObjects;
-                m_fields->m_lastGeneratedX = objectX + 90.f;
-            }
+        // Prefer live bass transients for musical timing. If the audio DSP is
+        // unavailable on a device/channel, player progress is a safety fallback
+        // so LAYOUT never remains completely empty.
+        if (beat) {
+            const float objectX = std::max(x + 420.f, m_fields->m_lastGeneratedX);
+            spawnLayoutGroup(objectX, m_fields->m_beatCount++ % 4);
+        } else if (x + 420.f >= m_fields->m_lastGeneratedX) {
+            const float objectX = std::max(x + 420.f, m_fields->m_lastGeneratedX);
+            spawnLayoutGroup(objectX, m_fields->m_beatCount++ % 4);
         }
 
         if (x >= m_fields->m_endX - 120.f) {
@@ -310,24 +330,45 @@ class $modify(LayoutRemakeEditorUI, EditorUI) {
 
     void updateDecorationDuringPlaytest(LevelEditorLayer* layer) {
         const float x = playerX();
-        const float inspectRange = x + 300.f;
+        const float inspectRange = x + 360.f;
         size_t made = 0;
-        while (m_fields->m_decorIndex < m_fields->m_decorTargets.size() && made < 8) {
+        while (m_fields->m_decorIndex < m_fields->m_decorTargets.size() && made < 5) {
             auto const& target = m_fields->m_decorTargets[m_fields->m_decorIndex];
             if (target.second.x > inspectRange) break;
             const auto p = target.second;
 
-            // Place the decorative pieces within the block footprint, not just around it.
-            auto a = this->createObject(233, {p.x - 8.f, p.y});
-            auto b = this->createObject(245, {p.x + 8.f, p.y});
-            auto c = this->createObject(277, {p.x, p.y + 8.f});
-            for (auto deco : {a, b, c}) {
-                if (deco) {
-                    deco->setScale(0.55f);
-                    deco->setOpacity(210);
-                    ++m_fields->m_generatedObjects;
-                }
+            // Layer actual Geometry Dash blocks over the original block:
+            // dark frame, colored inset, and four compact highlight plates.
+            auto frame = this->createObject(kBlockID, p);
+            auto inset = this->createObject(kOverlayBlockID, p);
+            auto top = this->createObject(kBlockID, {p.x, p.y + 9.f});
+            auto bottom = this->createObject(kBlockID, {p.x, p.y - 9.f});
+            auto left = this->createObject(kBlockID, {p.x - 9.f, p.y});
+            auto right = this->createObject(kBlockID, {p.x + 9.f, p.y});
+
+            if (frame) {
+                frame->setScale(0.88f);
+                frame->setColor({35, 42, 78});
+                frame->setOpacity(245);
+                frame->setTag(kGeneratedTag);
+                ++m_fields->m_generatedObjects;
             }
+            if (inset) {
+                inset->setScale(0.62f);
+                inset->setColor({50, 205, 220});
+                inset->setOpacity(235);
+                inset->setTag(kGeneratedTag);
+                ++m_fields->m_generatedObjects;
+            }
+            for (auto detail : {top, bottom, left, right}) {
+                if (!detail) continue;
+                detail->setScale(0.20f);
+                detail->setColor({235, 245, 255});
+                detail->setOpacity(245);
+                detail->setTag(kGeneratedTag);
+                ++m_fields->m_generatedObjects;
+            }
+
             ++m_fields->m_decorIndex;
             ++made;
         }
