@@ -208,7 +208,7 @@ class $modify(LayoutRemakeEditorUI, EditorUI) {
         m_fields->m_seenObjects.clear();
         auto objects = layer->getAllObjects();
         if (!objects || objects->count() == 0) {
-            showMessage("Layout Remake", "No layout objects were found in this level.");
+            showMessage("Layout Remake", "No layout found in this level.");
             return;
         }
 
@@ -225,7 +225,7 @@ class $modify(LayoutRemakeEditorUI, EditorUI) {
             }
         }
         if (m_fields->m_decorTargets.empty()) {
-            showMessage("Layout Remake", "No suitable layout blocks were found to decorate.");
+            showMessage("Layout Remake", "No layout found in this level.");
             return;
         }
         std::sort(m_fields->m_decorTargets.begin(), m_fields->m_decorTargets.end(),
