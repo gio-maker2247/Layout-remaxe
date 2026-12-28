@@ -8,9 +8,9 @@
   },
   "id": "gio-maker2247.layout-remake",
   "name": "Layout Remake",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "developer": "gio-maker2247",
-  "description": "Automatically starts the editor playtest and builds layout objects in real time; decorated mode inspects existing blocks and decorates them during the same automatic playtest.",
+  "description": "Dedicated editor menu with automatic playtest modes: LAYOUT builds ahead of the player using the live music playback timeline; DECO replays the existing layout path and decorates only collidable blocks, reporting when no layout is found.",
   "settings": {},
   "tags": [
     "editor",
