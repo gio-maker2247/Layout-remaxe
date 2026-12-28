@@ -1,3 +1,8 @@
+## 0.5.1
+- Restored the original Layout Generator editor button and settings button.
+- Restored the original button sprite asset and sprite-sheet registration.
+- Kept the original generator engine and gameplay synchronization hooks.
+
 # 0.5.0
 
 - Restored the original ProfessorDragon Layout Generator startup flow and editor controls.
