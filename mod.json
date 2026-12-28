@@ -1,5 +1,5 @@
 {
-  "geode": "4.0.0",
+  "geode": "6.2.0",
   "gd": {
     "win": "2.2091",
     "android": "2.2091",
@@ -8,7 +8,7 @@
   },
   "id": "gio-maker2247.layout-remake",
   "name": "Layout Remake",
-  "version": "0.2.0",
+  "version": "0.1.0",
   "developer": "gio-maker2247",
   "description": "A beat-grid layout and decoration generator for Geometry Dash.",
   "settings": {
