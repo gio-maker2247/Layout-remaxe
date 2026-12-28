@@ -1,4 +1,5 @@
 #include <Geode/Geode.hpp>
+#include <algorithm>
 #include <Geode/modify/EditorUI.hpp>
 
 using namespace geode::prelude;
