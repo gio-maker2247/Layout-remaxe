@@ -1,0 +1,11 @@
+build/
+build-*/
+cmake-build-*/
+out/
+.vscode/
+.idea/
+.vs/
+CMakeUserPresets.json
+.DS_Store
+.cache/
+__pycache__/
