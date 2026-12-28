@@ -8,13 +8,129 @@
   },
   "id": "gio-maker2247.layout-remake",
   "name": "Layout Remake",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "developer": "gio-maker2247",
-  "description": "Dedicated editor menu with LAYOUT and DECO. LAYOUT seeds objects immediately and continues generating ahead of the player using live audio transients with a progress fallback. DECO overlays layered Geometry Dash block objects on existing solid blocks and slopes. No Generate or Preview buttons.",
-  "settings": {},
+  "description": "Layout Remake integrates the original ProfessorDragon Layout Generator engine. It generates playable layouts live around the player during editor playtest.",
+  "dependencies": {
+    "geode.node-ids": ">=v1.23.3"
+  },
+  "settings": {
+    "title-general": {
+      "name": "General",
+      "type": "title"
+    },
+    "bpm": {
+      "name": "BPM",
+      "description": "Song tempo used by the original generator's timing logic.",
+      "type": "float",
+      "default": 128,
+      "min": 1,
+      "max": 3600,
+      "control": {
+        "arrows": true,
+        "arrow-step": 1,
+        "slider": false
+      }
+    },
+    "use-player-clicks": {
+      "name": "Use player clicks",
+      "description": "If enabled, gameplay forms around your clicks. Otherwise, clicks are inserted automatically.",
+      "type": "bool",
+      "default": false
+    },
+    "title-generation": {
+      "name": "What to spawn",
+      "type": "title"
+    },
+    "objects": {
+      "name": "Objects",
+      "type": "custom:objects",
+      "default": [
+        10,
+        11,
+        12,
+        13,
+        35,
+        36,
+        47,
+        67,
+        84,
+        99,
+        101,
+        111,
+        140,
+        141,
+        200,
+        201,
+        202,
+        203,
+        660,
+        745,
+        1022,
+        1330,
+        1331,
+        1332,
+        1333,
+        1334,
+        1704,
+        1751,
+        1933,
+        3004,
+        3005
+      ]
+    },
+    "blocks-enabled": {
+      "name": "Blocks",
+      "description": "Enable generated blocks.",
+      "type": "bool",
+      "default": true
+    },
+    "spike-boundary-enabled": {
+      "name": "Spikes",
+      "type": "bool",
+      "default": true
+    },
+    "spike-margin": {
+      "name": "Spike margin",
+      "description": "Controls how close boundary spikes are to the player.",
+      "enable-if": "spike-boundary-enabled",
+      "type": "float",
+      "default": 50,
+      "min": 0,
+      "max": 150,
+      "control": {
+        "arrows": true,
+        "arrow-step": 10,
+        "slider": false
+      }
+    },
+    "jump-indicators": {
+      "name": "Jump indicators",
+      "type": "bool",
+      "default": true
+    },
+    "camera-free-mode": {
+      "name": "Free camera",
+      "description": "Enables free mode for gamemode portals.",
+      "type": "bool",
+      "default": false
+    },
+    "experimental-gameplay": {
+      "name": "Experimental gameplay",
+      "description": "Adds experimental variations to gameplay elements.",
+      "type": "bool",
+      "default": false
+    },
+    "debug-trail": {
+      "name": "Debug trail",
+      "description": "Leaves an object trail behind the player while generating.",
+      "type": "bool",
+      "default": false
+    }
+  },
   "tags": [
     "editor",
-    "music",
-    "utility"
+    "utility",
+    "offline"
   ]
 }
