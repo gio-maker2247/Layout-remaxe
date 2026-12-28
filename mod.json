@@ -11,5 +11,10 @@
   "version": "0.1.0",
   "developer": "gio-maker2247",
   "description": "Automatically analyzes the selected level song for beat-synchronized layout generation and decorates selected layout objects.",
-  "settings": {}
+  "settings": {},
+  "tags": [
+    "editor",
+    "music",
+    "utility"
+  ]
 }
