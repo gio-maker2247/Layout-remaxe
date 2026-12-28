@@ -4,7 +4,6 @@
 #include <Geode/binding/GameObject.hpp>
 #include <Geode/binding/FMODAudioEngine.hpp>
 #include <algorithm>
-#include <unordered_set>
 #include <vector>
 #include <utility>
 #include <cmath>
@@ -14,8 +13,6 @@ using namespace geode::prelude;
 
 namespace {
 constexpr float kGroundY = 105.f;
-constexpr float kSpawnLead = 900.f;
-constexpr float kStepX = 60.f;
 constexpr float kMaxGeneratedDistance = 60000.f;
 constexpr int kSpikeID = 8;
 constexpr int kBlockID = 1;
@@ -40,7 +37,7 @@ class $modify(LayoutRemakeAudio, FMODAudioEngine) {
         if (!channel) return;
         bool playing = false;
         if (channel->isPlaying(&playing) != FMOD_OK || !playing) return;
-        if (m_fields->fftChannel == channel) return;
+        if (m_fields->fftChannel == channel && m_fields->fft) return;
 
         if (m_fields->fft && m_fields->fftChannel)
             m_fields->fftChannel->removeDSP(m_fields->fft);
@@ -57,6 +54,7 @@ class $modify(LayoutRemakeAudio, FMODAudioEngine) {
             m_fields->fftChannel = nullptr;
         m_fields->bassHistory.clear();
         m_fields->previousBass = 0.f;
+        m_fields->lastBeatMs = 0;
     }
 
     bool layoutRemakeConsumeBeat(float& strength) {
@@ -97,7 +95,12 @@ class $modify(LayoutRemakeAudio, FMODAudioEngine) {
         if (!onset) return false;
         const int channelID = this->getMusicChannelID(0);
         const unsigned int now = channelID >= 0 ? this->getMusicTimeMS(channelID) : 0;
-        if (now < m_fields->lastBeatMs || now - m_fields->lastBeatMs < 180) return false;
+        if (now < m_fields->lastBeatMs) {
+            m_fields->lastBeatMs = now;
+            m_fields->bassHistory.clear();
+            return false;
+        }
+        if (now - m_fields->lastBeatMs < 180) return false;
 
         m_fields->lastBeatMs = now;
         strength = energy / std::max(0.001f, average);
@@ -188,7 +191,7 @@ class $modify(LayoutRemakeEditorUI, EditorUI) {
         return layer->m_player1->getPositionX();
     }
 
-    void beginAutomaticPlaytest(WorkMode mode, const std::string& label) {
+    void beginAutomaticPlaytest(WorkMode mode) {
         auto layer = LevelEditorLayer::get();
         if (!layer || !layer->m_level) {
             showMessage("Layout Remake", "Open a level in the editor first.");
@@ -203,7 +206,6 @@ class $modify(LayoutRemakeEditorUI, EditorUI) {
         m_fields->m_generatedObjects = 0;
         m_fields->m_startX = layer->m_player1 ? layer->m_player1->getPositionX() : 0.f;
         m_fields->m_lastGeneratedX = m_fields->m_startX + 240.f;
-        float existingEnd = layer->getLastObjectX();
         m_fields->m_endX = m_fields->m_startX + kMaxGeneratedDistance;
         m_fields->m_playtestStarted = false;
         m_fields->m_beatCount = 0;
@@ -226,7 +228,7 @@ class $modify(LayoutRemakeEditorUI, EditorUI) {
             showMessage("Layout Remake", "Open a level in the editor first.");
             return;
         }
-        beginAutomaticPlaytest(WorkMode::LayoutPlaytest, "");
+        beginAutomaticPlaytest(WorkMode::LayoutPlaytest);
     }
 
     void onDecoMode(CCObject*) {
@@ -238,7 +240,6 @@ class $modify(LayoutRemakeEditorUI, EditorUI) {
         }
 
         m_fields->m_decorTargets.clear();
-        m_fields->m_seenObjects.clear();
         auto objects = layer->getAllObjects();
         if (!objects || objects->count() == 0) {
             showMessage("Layout Remake", "No layout found in this level.");
@@ -263,7 +264,7 @@ class $modify(LayoutRemakeEditorUI, EditorUI) {
         std::sort(m_fields->m_decorTargets.begin(), m_fields->m_decorTargets.end(),
             [](auto const& a, auto const& b) { return a.second.x < b.second.x; });
         m_fields->m_decorIndex = 0;
-        beginAutomaticPlaytest(WorkMode::DecoratePlaytest, "");
+        beginAutomaticPlaytest(WorkMode::DecoratePlaytest);
     }
 
     void updateLayoutDuringPlaytest(LevelEditorLayer* layer) {
