@@ -1,10 +1,9 @@
-# Changelog
+# 0.5.0
 
-## 0.2.0
-- Added Layout and Deco mode selectors to the level editor.
-- Added a four-bar beat-grid placement prototype.
-- Added a configurable BPM setting.
-- Added a GitHub Actions workflow to build the Windows .geode package.
+- Restored the original ProfessorDragon Layout Generator startup flow and editor controls.
+- Removed the custom launcher/panel and its alternate generation entry point.
+- Layout generation remains driven by live player trail, input, gamemode, speed, gravity, and object-state data.
+- No level-inspection stage is used.
 
-## 0.1.0
-- Initial Geode project scaffold.
+# 0.4.0
+- Initial port of the original Layout Generator engine.
