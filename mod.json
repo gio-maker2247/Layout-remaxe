@@ -8,9 +8,9 @@
   },
   "id": "gio-maker2247.layout-remake",
   "name": "Layout Remake",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "developer": "gio-maker2247",
-  "description": "Two automatic editor playtest modes. LAYOUT detects live musical beats from the playing audio spectrum and builds obstacle groups ahead of the player. DECO follows the existing level path and decorates solid blocks internally. No Generate or Preview workflow.",
+  "description": "Dedicated editor menu with only LAYOUT and DECO. LAYOUT starts playtest and generates ahead of the player from live audio beat detection. DECO checks for an existing layout, then follows its solid-block path and decorates the blocks internally. No Generate or Preview buttons.",
   "settings": {},
   "tags": [
     "editor",
