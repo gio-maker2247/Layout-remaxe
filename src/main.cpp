@@ -2,6 +2,7 @@
 #include <Geode/modify/EditorUI.hpp>
 #include <Geode/binding/LevelEditorLayer.hpp>
 #include <Geode/binding/GameObject.hpp>
+#include <Geode/binding/FMODAudioEngine.hpp>
 #include <algorithm>
 #include <unordered_set>
 #include <vector>
@@ -39,6 +40,9 @@ class $modify(LayoutRemakeEditorUI, EditorUI) {
         float m_endX = 0.f;
         float m_finishedSeconds = 0.f;
         bool m_playtestStarted = false;
+        unsigned int m_musicStartMs = 0;
+        unsigned int m_musicLengthMs = 0;
+        bool m_musicClockReady = false;
     };
 
     bool init(LevelEditorLayer* editorLayer) {
@@ -64,11 +68,11 @@ class $modify(LayoutRemakeEditorUI, EditorUI) {
         panel->setVisible(false);
         auto layoutButton = CCMenuItemSpriteExtra::create(
             ButtonSprite::create("LAYOUT", 78, true, "goldFont.fnt", "GJ_button_01.png", 30.f, 0.7f),
-            this, menu_selector(LayoutRemakeEditorUI::onGenerateLayout)
+            this, menu_selector(LayoutRemakeEditorUI::onLayoutMode)
         );
         auto decoratedButton = CCMenuItemSpriteExtra::create(
             ButtonSprite::create("DECO", 78, true, "goldFont.fnt", "GJ_button_02.png", 30.f, 0.7f),
-            this, menu_selector(LayoutRemakeEditorUI::onGenerateDecorated)
+            this, menu_selector(LayoutRemakeEditorUI::onDecoMode)
         );
         if (!layoutButton || !decoratedButton) return true;
         layoutButton->setPosition({-62.f, 0.f});
@@ -153,6 +157,50 @@ class $modify(LayoutRemakeEditorUI, EditorUI) {
         return layer->m_player1->getPositionX();
     }
 
+    unsigned int currentMusicTimeMs() {
+        auto audio = FMODAudioEngine::sharedEngine();
+        if (!audio) return 0;
+        const int channel = audio->getMusicChannelID(0);
+        if (channel < 0) return 0;
+        return audio->getMusicTimeMS(channel);
+    }
+
+    void updateMusicClock() {
+        auto audio = FMODAudioEngine::sharedEngine();
+        if (!audio) return;
+        const int channel = audio->getMusicChannelID(0);
+        if (channel < 0) return;
+
+        const unsigned int now = audio->getMusicTimeMS(channel);
+        const unsigned int length = audio->getMusicLengthMS(channel);
+        if (length == 0) return;
+
+        if (!m_fields->m_musicClockReady) {
+            m_fields->m_musicStartMs = now;
+            m_fields->m_musicLengthMs = length;
+            m_fields->m_musicClockReady = true;
+        }
+    }
+
+    float musicProgress() {
+        updateMusicClock();
+        if (!m_fields->m_musicClockReady || m_fields->m_musicLengthMs == 0) return -1.f;
+
+        const unsigned int now = currentMusicTimeMs();
+        const unsigned int elapsed = now >= m_fields->m_musicStartMs
+            ? now - m_fields->m_musicStartMs : 0;
+        return std::clamp(
+            static_cast<float>(elapsed) / static_cast<float>(m_fields->m_musicLengthMs),
+            0.f, 1.f
+        );
+    }
+
+    float musicDrivenX() {
+        const float progress = musicProgress();
+        if (progress < 0.f) return playerX();
+        return m_fields->m_startX + progress * (m_fields->m_endX - m_fields->m_startX);
+    }
+
     void beginAutomaticPlaytest(WorkMode mode, const std::string& label) {
         auto layer = LevelEditorLayer::get();
         if (!layer || !layer->m_level) {
@@ -172,6 +220,9 @@ class $modify(LayoutRemakeEditorUI, EditorUI) {
         m_fields->m_endX = std::max(existingEnd, m_fields->m_startX + 6000.f);
         m_fields->m_endX = std::min(m_fields->m_endX, m_fields->m_startX + kMaxGeneratedDistance);
         m_fields->m_playtestStarted = false;
+        m_fields->m_musicStartMs = 0;
+        m_fields->m_musicLengthMs = 0;
+        m_fields->m_musicClockReady = false;
 
         showProgress(label);
         if (auto panel = this->getChildByID("layout-remake-panel"_spr)) panel->setVisible(false);
@@ -186,7 +237,7 @@ class $modify(LayoutRemakeEditorUI, EditorUI) {
         this->schedule(schedule_selector(LayoutRemakeEditorUI::updateWork), 0.03f);
     }
 
-    void onGenerateLayout(CCObject*) {
+    void onLayoutMode(CCObject*) {
         if (m_fields->m_workMode != WorkMode::None) return;
         auto layer = LevelEditorLayer::get();
         if (!layer || !layer->m_level) {
@@ -196,7 +247,7 @@ class $modify(LayoutRemakeEditorUI, EditorUI) {
         beginAutomaticPlaytest(WorkMode::LayoutPlaytest, "Inspecting level...");
     }
 
-    void onGenerateDecorated(CCObject*) {
+    void onDecoMode(CCObject*) {
         if (m_fields->m_workMode != WorkMode::None) return;
         auto layer = LevelEditorLayer::get();
         if (!layer || !layer->m_level) {
@@ -236,7 +287,8 @@ class $modify(LayoutRemakeEditorUI, EditorUI) {
 
     void updateLayoutDuringPlaytest(LevelEditorLayer* layer) {
         const float x = playerX();
-        const float spawnUntil = std::min(x + kSpawnLead, m_fields->m_endX);
+        const float timelineX = musicDrivenX();
+        const float spawnUntil = std::min(std::min(x + kSpawnLead, timelineX + kSpawnLead), m_fields->m_endX);
         int batch = 0;
         while (m_fields->m_lastGeneratedX <= spawnUntil && batch++ < 10) {
             const float objectX = m_fields->m_lastGeneratedX;
@@ -254,7 +306,7 @@ class $modify(LayoutRemakeEditorUI, EditorUI) {
         }
         const float span = std::max(1.f, m_fields->m_endX - m_fields->m_startX);
         setProgress(0.05f + 0.95f * std::clamp((x - m_fields->m_startX) / span, 0.f, 1.f));
-        if (x >= m_fields->m_endX - 120.f) {
+        if (x >= m_fields->m_endX - 120.f || musicProgress() >= 0.999f) {
             this->onStopPlaytest(nullptr);
             finishWork(fmt::format("Layout generated. {} objects placed.", m_fields->m_generatedObjects));
         }
@@ -262,7 +314,8 @@ class $modify(LayoutRemakeEditorUI, EditorUI) {
 
     void updateDecorationDuringPlaytest(LevelEditorLayer* layer) {
         const float x = playerX();
-        const float inspectRange = x + kSpawnLead;
+        const float timelineX = musicDrivenX();
+        const float inspectRange = std::min(x + kSpawnLead, timelineX + kSpawnLead);
         size_t made = 0;
         while (m_fields->m_decorIndex < m_fields->m_decorTargets.size() && made < 10) {
             auto const& target = m_fields->m_decorTargets[m_fields->m_decorIndex];
@@ -285,7 +338,8 @@ class $modify(LayoutRemakeEditorUI, EditorUI) {
         const float progress = m_fields->m_decorTargets.empty() ? 1.f :
             static_cast<float>(m_fields->m_decorIndex) / static_cast<float>(m_fields->m_decorTargets.size());
         setProgress(progress);
-        if (m_fields->m_decorIndex >= m_fields->m_decorTargets.size()) {
+        if (m_fields->m_decorIndex >= m_fields->m_decorTargets.size() &&
+            (musicProgress() >= 0.999f || x >= m_fields->m_decorTargets.back().second.x - 120.f)) {
             this->onStopPlaytest(nullptr);
             finishWork(fmt::format("Decoration generated. {} decoration objects placed.", m_fields->m_generatedObjects));
         }
