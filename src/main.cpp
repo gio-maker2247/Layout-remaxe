@@ -89,7 +89,7 @@ SongAnalysis analyzeSong(std::filesystem::path const& path, std::string const& d
     };
 
     FMOD::Sound* sound = nullptr;
-    auto pathText = utils::string::pathToString(path);
+    auto pathText = path.string();
     auto openResult = system->createSound(pathText.c_str(),
         FMOD_OPENONLY | FMOD_ACCURATETIME | FMOD_CREATESTREAM, nullptr, &sound);
     if (openResult != FMOD_OK || !sound) {
@@ -237,8 +237,8 @@ std::filesystem::path selectedSongPath(int songID) {
     if (!active.empty() && std::filesystem::exists(active, ec)) return active;
 
     if (songID >= 0) {
-        auto downloaded = std::filesystem::path(utils::string::utf8ToWide(
-            std::string(MusicDownloadManager::sharedState()->pathForSong(songID))));
+        auto downloaded = std::filesystem::path(
+            std::string(MusicDownloadManager::sharedState()->pathForSong(songID)));
         ec.clear();
         if (!downloaded.empty() && std::filesystem::exists(downloaded, ec)) return downloaded;
     }
@@ -253,20 +253,22 @@ void showMessage(const char* title, const std::string& message) {
 class $modify(LayoutRemakeEditorUI, EditorUI) {
     enum class WorkMode { None, AnalyzeSong, GenerateLayout, InspectLayout, GenerateDecoration };
 
-    CCLayerColor* m_progressPanel = nullptr;
-    CCLayerColor* m_progressFill = nullptr;
-    CCLabelBMFont* m_progressLabel = nullptr;
-    std::atomic<float> m_analysisProgress{0.f};
-    bool m_analysisDone = false;
-    bool m_analysisFailed = false;
-    std::string m_analysisError;
-    SongAnalysis m_songAnalysis;
-    WorkMode m_workMode = WorkMode::None;
-    std::vector<CCPoint> m_decoAnchors;
-    std::vector<std::pair<int, CCPoint>> m_decoObjects;
-    size_t m_workIndex = 0;
-    int m_generatedObjects = 0;
-    float m_finishedSeconds = 0.f;
+    struct Fields {
+        CCLayerColor* m_progressPanel = nullptr;
+        CCLayerColor* m_progressFill = nullptr;
+        CCLabelBMFont* m_progressLabel = nullptr;
+        std::atomic<float> m_analysisProgress{0.f};
+        bool m_analysisDone = false;
+        bool m_analysisFailed = false;
+        std::string m_analysisError;
+        SongAnalysis m_songAnalysis;
+        WorkMode m_workMode = WorkMode::None;
+        std::vector<CCPoint> m_decoAnchors;
+        std::vector<std::pair<int, CCPoint>> m_decoObjects;
+        size_t m_workIndex = 0;
+        int m_generatedObjects = 0;
+        float m_finishedSeconds = 0.f;
+    };
 
     bool init(LevelEditorLayer* editorLayer) {
         if (!EditorUI::init(editorLayer)) return false;
@@ -306,66 +308,66 @@ class $modify(LayoutRemakeEditorUI, EditorUI) {
     }
 
     void onTogglePanel(CCObject*) {
-        if (m_workMode != WorkMode::None) return;
+        if (m_fields->m_workMode != WorkMode::None) return;
         if (auto panel = this->getChildByID("layout-remake-panel"_spr))
             panel->setVisible(!panel->isVisible());
     }
 
     void showProgress(const std::string& text) {
-        if (m_progressPanel) m_progressPanel->removeFromParent();
+        if (m_fields->m_progressPanel) m_fields->m_progressPanel->removeFromParent();
         auto win = CCDirector::sharedDirector()->getWinSize();
-        m_progressPanel = CCLayerColor::create(ccc4(18, 22, 32, 235), 340.f, 104.f);
-        if (!m_progressPanel) return;
-        m_progressPanel->setPosition({(win.width - 340.f) / 2.f, (win.height - 104.f) / 2.f});
-        m_progressPanel->setID("layout-remake-progress"_spr);
-        m_progressLabel = CCLabelBMFont::create(text.c_str(), "bigFont.fnt");
-        if (m_progressLabel) {
-            m_progressLabel->setScale(0.48f);
-            m_progressLabel->setPosition({170.f, 70.f});
-            m_progressPanel->addChild(m_progressLabel);
+        m_fields->m_progressPanel = CCLayerColor::create(ccc4(18, 22, 32, 235), 340.f, 104.f);
+        if (!m_fields->m_progressPanel) return;
+        m_fields->m_progressPanel->setPosition({(win.width - 340.f) / 2.f, (win.height - 104.f) / 2.f});
+        m_fields->m_progressPanel->setID("layout-remake-progress"_spr);
+        m_fields->m_progressLabel = CCLabelBMFont::create(text.c_str(), "bigFont.fnt");
+        if (m_fields->m_progressLabel) {
+            m_fields->m_progressLabel->setScale(0.48f);
+            m_fields->m_progressLabel->setPosition({170.f, 70.f});
+            m_fields->m_progressPanel->addChild(m_fields->m_progressLabel);
         }
         auto back = CCLayerColor::create(ccc4(75, 82, 96, 255), 300.f, 12.f);
         back->setAnchorPoint({0.f, 0.f});
         back->setPosition({20.f, 28.f});
-        m_progressPanel->addChild(back);
-        m_progressFill = CCLayerColor::create(ccc4(72, 205, 120, 255), 1.f, 12.f);
-        m_progressFill->setAnchorPoint({0.f, 0.f});
-        m_progressFill->setPosition({20.f, 28.f});
-        m_progressPanel->addChild(m_progressFill);
-        this->addChild(m_progressPanel, 2000);
+        m_fields->m_progressPanel->addChild(back);
+        m_fields->m_progressFill = CCLayerColor::create(ccc4(72, 205, 120, 255), 1.f, 12.f);
+        m_fields->m_progressFill->setAnchorPoint({0.f, 0.f});
+        m_fields->m_progressFill->setPosition({20.f, 28.f});
+        m_fields->m_progressPanel->addChild(m_fields->m_progressFill);
+        this->addChild(m_fields->m_progressPanel, 2000);
         setProgress(0.f);
     }
 
     void setProgress(float value) {
         value = std::clamp(value, 0.f, 1.f);
-        if (m_progressFill) m_progressFill->setContentSize({300.f * value, 12.f});
+        if (m_fields->m_progressFill) m_fields->m_progressFill->setContentSize({300.f * value, 12.f});
     }
 
     void setProgressText(const std::string& text) {
-        if (m_progressLabel) m_progressLabel->setString(text.c_str());
+        if (m_fields->m_progressLabel) m_fields->m_progressLabel->setString(text.c_str());
     }
 
     void finishWork(const std::string& text) {
         setProgress(1.f);
         setProgressText(text);
-        m_workMode = WorkMode::None;
-        m_finishedSeconds = 2.5f;
+        m_fields->m_workMode = WorkMode::None;
+        m_fields->m_finishedSeconds = 2.5f;
         if (auto panel = this->getChildByID("layout-remake-panel"_spr)) panel->setVisible(true);
     }
 
     void failWork(const std::string& text) {
-        if (m_progressPanel) m_progressPanel->removeFromParent();
-        m_progressPanel = nullptr;
-        m_progressFill = nullptr;
-        m_progressLabel = nullptr;
-        m_workMode = WorkMode::None;
+        if (m_fields->m_progressPanel) m_fields->m_progressPanel->removeFromParent();
+        m_fields->m_progressPanel = nullptr;
+        m_fields->m_progressFill = nullptr;
+        m_fields->m_progressLabel = nullptr;
+        m_fields->m_workMode = WorkMode::None;
         this->unschedule(schedule_selector(LayoutRemakeEditorUI::updateWork));
         showMessage("Layout Remake", text);
         if (auto panel = this->getChildByID("layout-remake-panel"_spr)) panel->setVisible(true);
     }
 
     void onGenerateLayout(CCObject*) {
-        if (m_workMode != WorkMode::None) return;
+        if (m_fields->m_workMode != WorkMode::None) return;
         auto level = LevelEditorLayer::get();
         if (!level || !level->m_level) {
             showMessage("Layout Remake", "Open a level in the editor first.");
@@ -380,29 +382,29 @@ class $modify(LayoutRemakeEditorUI, EditorUI) {
 
         std::string songName = path.stem().string();
         if (level->m_level->m_songID == 0) songName = "Stereo Madness";
-        m_workMode = WorkMode::AnalyzeSong;
-        m_analysisProgress.store(0.f);
-        m_analysisDone = false;
-        m_analysisFailed = false;
-        m_analysisError.clear();
+        m_fields->m_workMode = WorkMode::AnalyzeSong;
+        m_fields->m_analysisProgress.store(0.f);
+        m_fields->m_analysisDone = false;
+        m_fields->m_analysisFailed = false;
+        m_fields->m_analysisError.clear();
         showProgress("Analyzing the song...");
         if (auto panel = this->getChildByID("layout-remake-panel"_spr)) panel->setVisible(false);
         this->schedule(schedule_selector(LayoutRemakeEditorUI::updateWork), 0.03f);
 
         Ref<LayoutRemakeEditorUI> self(this);
         std::thread([self, path, songName] {
-            auto analysis = analyzeSong(path, songName, self->m_analysisProgress);
+            auto analysis = analyzeSong(path, songName, self->m_fields->m_analysisProgress);
             queueInMainThread([self, analysis = std::move(analysis)]() mutable {
-                self->m_songAnalysis = std::move(analysis);
-                self->m_analysisFailed = !self->m_songAnalysis.ok;
-                self->m_analysisError = self->m_songAnalysis.error;
-                self->m_analysisDone = true;
+                self->m_fields->m_songAnalysis = std::move(analysis);
+                self->m_fields->m_analysisFailed = !self->m_fields->m_songAnalysis.ok;
+                self->m_fields->m_analysisError = self->m_fields->m_songAnalysis.error;
+                self->m_fields->m_analysisDone = true;
             });
         }).detach();
     }
 
     void onGenerateDecorated(CCObject*) {
-        if (m_workMode != WorkMode::None) return;
+        if (m_fields->m_workMode != WorkMode::None) return;
         std::unordered_set<GameObject*> seen;
         std::vector<GameObject*> selected;
         if (m_selectedObject && seen.insert(m_selectedObject).second) selected.push_back(m_selectedObject);
@@ -416,36 +418,36 @@ class $modify(LayoutRemakeEditorUI, EditorUI) {
             return;
         }
 
-        m_decoAnchors.clear();
-        m_decoObjects.clear();
-        for (auto object : selected) m_decoAnchors.push_back(object->getPosition());
-        m_workIndex = 0;
-        m_generatedObjects = 0;
-        m_workMode = WorkMode::InspectLayout;
+        m_fields->m_decoAnchors.clear();
+        m_fields->m_decoObjects.clear();
+        for (auto object : selected) m_fields->m_decoAnchors.push_back(object->getPosition());
+        m_fields->m_workIndex = 0;
+        m_fields->m_generatedObjects = 0;
+        m_fields->m_workMode = WorkMode::InspectLayout;
         showProgress("Inspecting layout...");
         if (auto panel = this->getChildByID("layout-remake-panel"_spr)) panel->setVisible(false);
         this->schedule(schedule_selector(LayoutRemakeEditorUI::updateWork), 0.03f);
     }
 
     void updateWork(float dt) {
-        if (m_workMode == WorkMode::AnalyzeSong) {
-            setProgress(m_analysisProgress.load() * 0.70f);
-            if (!m_analysisDone) return;
-            if (m_analysisFailed) {
-                failWork(m_analysisError.empty() ? "Song analysis failed." : m_analysisError);
+        if (m_fields->m_workMode == WorkMode::AnalyzeSong) {
+            setProgress(m_fields->m_analysisProgress.load() * 0.70f);
+            if (!m_fields->m_analysisDone) return;
+            if (m_fields->m_analysisFailed) {
+                failWork(m_fields->m_analysisError.empty() ? "Song analysis failed." : m_fields->m_analysisError);
                 return;
             }
-            m_workMode = WorkMode::GenerateLayout;
-            m_workIndex = 0;
-            m_generatedObjects = 0;
-            setProgressText(fmt::format("Song: {} — layout is generating", m_songAnalysis.songName));
+            m_fields->m_workMode = WorkMode::GenerateLayout;
+            m_fields->m_workIndex = 0;
+            m_fields->m_generatedObjects = 0;
+            setProgressText(fmt::format("Song: {} — layout is generating", m_fields->m_songAnalysis.songName));
         }
 
-        if (m_workMode == WorkMode::GenerateLayout) {
-            const int total = m_songAnalysis.beatCount;
+        if (m_fields->m_workMode == WorkMode::GenerateLayout) {
+            const int total = m_fields->m_songAnalysis.beatCount;
             const int batch = 6;
-            for (int n = 0; n < batch && m_workIndex < static_cast<size_t>(total); ++n, ++m_workIndex) {
-                int beat = static_cast<int>(m_workIndex);
+            for (int n = 0; n < batch && m_fields->m_workIndex < static_cast<size_t>(total); ++n, ++m_fields->m_workIndex) {
+                int beat = static_cast<int>(m_fields->m_workIndex);
                 int objectID = 0;
                 float y = kGroundY;
                 // A repeating gameplay rhythm: spikes on odd beats, blocks on selected offbeats.
@@ -453,63 +455,63 @@ class $modify(LayoutRemakeEditorUI, EditorUI) {
                 else if (beat % 8 == 6) { objectID = kBlockID; y += 30.f; }
                 if (objectID) {
                     float x = kStartX + static_cast<float>(beat) * kPixelsPerBeat;
-                    if (this->createObject(objectID, {x, y})) ++m_generatedObjects;
+                    if (this->createObject(objectID, {x, y})) ++m_fields->m_generatedObjects;
                 }
             }
-            float p = total > 0 ? static_cast<float>(m_workIndex) / total : 1.f;
+            float p = total > 0 ? static_cast<float>(m_fields->m_workIndex) / total : 1.f;
             setProgress(0.70f + 0.30f * p);
-            if (m_workIndex >= static_cast<size_t>(total)) {
-                finishWork(fmt::format("Layout generated. {} objects placed.", m_generatedObjects));
+            if (m_fields->m_workIndex >= static_cast<size_t>(total)) {
+                finishWork(fmt::format("Layout generated. {} objects placed.", m_fields->m_generatedObjects));
             }
             return;
         }
 
-        if (m_workMode == WorkMode::InspectLayout) {
-            size_t end = std::min(m_decoAnchors.size(), m_workIndex + 12);
-            m_workIndex = end;
-            setProgress(0.50f * (m_decoAnchors.empty() ? 1.f :
-                static_cast<float>(m_workIndex) / static_cast<float>(m_decoAnchors.size())));
-            if (m_workIndex >= m_decoAnchors.size()) {
+        if (m_fields->m_workMode == WorkMode::InspectLayout) {
+            size_t end = std::min(m_fields->m_decoAnchors.size(), m_fields->m_workIndex + 12);
+            m_fields->m_workIndex = end;
+            setProgress(0.50f * (m_fields->m_decoAnchors.empty() ? 1.f :
+                static_cast<float>(m_fields->m_workIndex) / static_cast<float>(m_fields->m_decoAnchors.size())));
+            if (m_fields->m_workIndex >= m_fields->m_decoAnchors.size()) {
                 // Three non-gameplay decoration pieces are prepared for each selected layout object.
-                for (auto const& p : m_decoAnchors) {
-                    m_decoObjects.push_back({233, {p.x - 15.f, p.y + 15.f}});
-                    m_decoObjects.push_back({245, {p.x + 15.f, p.y + 15.f}});
-                    m_decoObjects.push_back({277, {p.x, p.y - 15.f}});
+                for (auto const& p : m_fields->m_decoAnchors) {
+                    m_fields->m_decoObjects.push_back({233, {p.x - 15.f, p.y + 15.f}});
+                    m_fields->m_decoObjects.push_back({245, {p.x + 15.f, p.y + 15.f}});
+                    m_fields->m_decoObjects.push_back({277, {p.x, p.y - 15.f}});
                 }
-                m_workIndex = 0;
-                m_workMode = WorkMode::GenerateDecoration;
+                m_fields->m_workIndex = 0;
+                m_fields->m_workMode = WorkMode::GenerateDecoration;
                 setProgressText("Generating decoration...");
             }
             return;
         }
 
-        if (m_workMode == WorkMode::GenerateDecoration) {
+        if (m_fields->m_workMode == WorkMode::GenerateDecoration) {
             const size_t batch = 12;
-            size_t end = std::min(m_decoObjects.size(), m_workIndex + batch);
-            for (; m_workIndex < end; ++m_workIndex) {
-                auto const& item = m_decoObjects[m_workIndex];
+            size_t end = std::min(m_fields->m_decoObjects.size(), m_fields->m_workIndex + batch);
+            for (; m_fields->m_workIndex < end; ++m_fields->m_workIndex) {
+                auto const& item = m_fields->m_decoObjects[m_fields->m_workIndex];
                 if (auto deco = this->createObject(item.first, item.second)) {
                     deco->setScale(0.65f);
                     deco->setOpacity(190);
-                    ++m_generatedObjects;
+                    ++m_fields->m_generatedObjects;
                 }
             }
-            float p = m_decoObjects.empty() ? 1.f :
-                static_cast<float>(m_workIndex) / static_cast<float>(m_decoObjects.size());
+            float p = m_fields->m_decoObjects.empty() ? 1.f :
+                static_cast<float>(m_fields->m_workIndex) / static_cast<float>(m_fields->m_decoObjects.size());
             setProgress(0.50f + 0.50f * p);
-            if (m_workIndex >= m_decoObjects.size()) {
-                finishWork(fmt::format("Decoration generated. {} decoration objects placed.", m_generatedObjects));
+            if (m_fields->m_workIndex >= m_fields->m_decoObjects.size()) {
+                finishWork(fmt::format("Decoration generated. {} decoration objects placed.", m_fields->m_generatedObjects));
             }
             return;
         }
 
-        if (m_workMode == WorkMode::None && m_finishedSeconds > 0.f) {
-            m_finishedSeconds -= dt;
-            if (m_finishedSeconds <= 0.f && m_progressPanel) {
-                m_progressPanel->removeFromParent();
-                m_progressPanel = nullptr;
-                m_progressFill = nullptr;
-                m_progressLabel = nullptr;
+        if (m_fields->m_workMode == WorkMode::None && m_fields->m_finishedSeconds > 0.f) {
+            m_fields->m_finishedSeconds -= dt;
+            if (m_fields->m_finishedSeconds <= 0.f && m_fields->m_progressPanel) {
+                m_fields->m_progressPanel->removeFromParent();
+                m_fields->m_progressPanel = nullptr;
+                m_fields->m_progressFill = nullptr;
+                m_fields->m_progressLabel = nullptr;
             }
         }
     }
