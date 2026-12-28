@@ -214,7 +214,8 @@ class $modify(LayoutRemakeEditorUI, EditorUI) {
             if (!object) continue;
             const int id = object->m_objectID;
             // Keep decoration focused on structural/gameplay pieces, not triggers or existing deco.
-            if (id >= 1 && id <= 200 && id != 8 && id != 39 && id != 55) {
+            if (id >= 1 && id <= 200 && id != 8 && id != 39 && id != 55 &&
+                !object->isTrigger() && !object->isSpecialObject()) {
                 m_fields->m_decorTargets.push_back({id, object->getPosition()});
             }
         }
@@ -222,6 +223,8 @@ class $modify(LayoutRemakeEditorUI, EditorUI) {
             showMessage("Layout Remake", "No suitable layout blocks were found to decorate.");
             return;
         }
+        std::sort(m_fields->m_decorTargets.begin(), m_fields->m_decorTargets.end(),
+            [](auto const& a, auto const& b) { return a.second.x < b.second.x; });
         m_fields->m_decorIndex = 0;
         beginAutomaticPlaytest(WorkMode::DecoratePlaytest, "Inspecting layout...");
     }
