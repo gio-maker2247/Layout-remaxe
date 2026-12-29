@@ -1358,69 +1358,123 @@ void LayoutGeneratorLayer::onDecoButton(CCObject*) {
 
     std::vector<autodeco::LayoutObject> layout;
     std::vector<int> sourceIds;
+    std::string gameplayDeco;
+    int gameplayObjectCount = 0;
+
+    // IDs emitted by Layout Remake: solid blocks go through AutoDeco;
+    // spikes, pads and rings receive their own non-colliding visual treatment.
+    auto appendPiece = [&](int objectId, float x, float y, float rotation,
+                           float scale, int mainChannel, int detailChannel, int zOrder) {
+        gameplayDeco += "1,";
+        gameplayDeco += std::to_string(objectId);
+        gameplayDeco += ",2," + std::to_string(x);
+        gameplayDeco += ",3," + std::to_string(y);
+        gameplayDeco += ",6," + std::to_string(rotation);
+        gameplayDeco += ",21," + std::to_string(mainChannel);
+        gameplayDeco += ",22," + std::to_string(detailChannel);
+        gameplayDeco += ",24,3,25," + std::to_string(zOrder);
+        gameplayDeco += ",32," + std::to_string(scale) + ";";
+        ++gameplayObjectCount;
+    };
 
     for (auto object : CCArrayExt<GameObject*>(editor->m_objects)) {
         if (!object) continue;
         if (!m_generatedLayoutObjectUniqueIds.contains(object->m_uniqueID)) continue;
-        if (object->m_objectID != ObjectId::BLOCK) continue;
         if (m_decoratedLayoutObjectUniqueIds.contains(object->m_uniqueID)) continue;
 
-        auto pos = object->getPosition();
-        layout.push_back(autodeco::LayoutObject{
-            .x = pos.x,
-            .y = pos.y,
-            .kind = autodeco::Kind::Solid,
-            .selected = true
-        });
+        const int id = object->m_objectID;
+        const auto pos = object->getPosition();
+
+        if (id == ObjectId::BLOCK) {
+            layout.push_back(autodeco::LayoutObject{
+                .x = pos.x, .y = pos.y,
+                .kind = autodeco::Kind::Solid, .selected = true
+            });
+            sourceIds.push_back(object->m_uniqueID);
+            continue;
+        }
+
+        // Do not touch portals or triggers. Decorate hazards and interactables only.
+        const bool spike = id == ObjectId::SPIKE || id == ObjectId::SLOPE ||
+                           id == ObjectId::SLOPE_GENTLE;
+        const bool pad = id == 35 || id == 140 || id == 1332 || id == 67 ||
+                         id == ObjectId::SPIDER_PAD;
+        const bool orb = id == 36 || id == 141 || id == 1333 || id == 84 ||
+                         id == 1022 || id == 1330 || id == 3004 ||
+                         id == 1704 || id == 1751;
+        if (!spike && !pad && !orb) continue;
+
+        const float rot = object->getRotation();
+        if (spike) {
+            // Twin luminous rails and a small crest follow the spike's rotation.
+            appendPiece(1292, pos.x, pos.y, rot, 0.85f, 986, 986, 5);
+            appendPiece(468, pos.x, pos.y, rot, 0.72f, 983, 984, 6);
+            appendPiece(1767, pos.x - 8.f, pos.y - 7.f, rot, 0.65f, 985, 986, 7);
+            appendPiece(1767, pos.x + 8.f, pos.y - 7.f, rot, 0.65f, 985, 986, 7);
+        } else if (pad) {
+            // Pads get a layered frame and side lights, keeping the original pad intact.
+            appendPiece(3639, pos.x, pos.y, rot, 0.78f, 983, 984, 5);
+            appendPiece(1292, pos.x, pos.y, rot, 0.68f, 986, 986, 6);
+            appendPiece(1764, pos.x - 10.f, pos.y, rot, 0.72f, 985, 986, 7);
+            appendPiece(1764, pos.x + 10.f, pos.y, rot, 0.72f, 985, 986, 7);
+        } else {
+            // Orbs/rings get an inset halo, a bright core and four small accents.
+            appendPiece(3639, pos.x, pos.y, rot, 0.82f, 983, 984, 5);
+            appendPiece(1292, pos.x, pos.y, rot, 0.55f, 986, 986, 6);
+            appendPiece(1764, pos.x - 9.f, pos.y, rot, 0.58f, 985, 986, 7);
+            appendPiece(1764, pos.x + 9.f, pos.y, rot, 0.58f, 985, 986, 7);
+        }
         sourceIds.push_back(object->m_uniqueID);
     }
 
-    if (layout.empty()) {
+    if (layout.empty() && gameplayObjectCount == 0) {
         FLAlertLayer::create(
             "DECO",
             m_generatedLayoutObjectUniqueIds.empty()
                 ? "No Layout Remake layout found in this level. Generate a layout first."
-                : "No undecorated blocks from the Layout Remake layout were found.",
+                : "No undecorated blocks, spikes, pads or orbs from the Layout Remake layout were found.",
             "OK")->show();
         return;
     }
 
-    autodeco::Options options;
-    options.presetIndex = 7; // Neon Grid: magenta, violet-style contrast and luminous geometry.
-    options.density = 0.92f;
-    options.seed = static_cast<uint32_t>(layout.size() * 7919u + 17u);
-    options.outlines = true;
-    options.glow = true;
-    options.topDecor = true;
-    options.groundDecor = true;
-    options.hangDecor = true;
-    options.sideDecor = true;
-    options.props = true;
-    options.background = true;
-    options.colors = true;
-    options.recolorLayout = false; // never recolor objects outside this generated layout.
-    options.maxObjects = 12000;
-
-    auto generated = autodeco::generate(layout, options);
-    if (!generated.error.empty() || generated.chunks.empty()) {
-        FLAlertLayer::create("DECO",
-            generated.error.empty() ? "No decoration could be generated for this layout."
-                                    : generated.error.c_str(),
-            "OK")->show();
-        return;
+    autodeco::Output generated;
+    if (!layout.empty()) {
+        autodeco::Options options;
+        options.presetIndex = 7;
+        options.density = 0.92f;
+        options.seed = static_cast<uint32_t>(layout.size() * 7919u + 17u);
+        options.outlines = true;
+        options.glow = true;
+        options.topDecor = true;
+        options.groundDecor = true;
+        options.hangDecor = true;
+        options.sideDecor = true;
+        options.props = true;
+        options.background = true;
+        options.colors = true;
+        options.recolorLayout = false;
+        options.maxObjects = 12000;
+        generated = autodeco::generate(layout, options);
+        if (!generated.error.empty() && gameplayObjectCount == 0) {
+            FLAlertLayer::create("DECO", generated.error.c_str(), "OK")->show();
+            return;
+        }
     }
 
     auto undo = CCArray::create();
     int createdCount = 0;
-    for (auto const& chunk : generated.chunks) {
+    auto createChunk = [&](std::string const& chunk) {
+        if (chunk.empty()) return;
         auto made = editor->createObjectsFromString(chunk, true, true);
-        if (!made) continue;
+        if (!made) return;
         for (auto object : CCArrayExt<GameObject*>(made)) {
             if (!object) continue;
             undo->addObject(object);
             ++createdCount;
         }
-    }
+    };
+    for (auto const& chunk : generated.chunks) createChunk(chunk);
+    createChunk(gameplayDeco);
 
     if (createdCount == 0) {
         FLAlertLayer::create("DECO", "Geometry Dash could not create the decoration objects.", "OK")->show();
@@ -1434,7 +1488,9 @@ void LayoutGeneratorLayer::onDecoButton(CCObject*) {
         editor->m_editorUI->updateButtons();
     }
 
-    FLAlertLayer::create("DECO", "Deco created! The generated gameplay has been kept in its original positions.", "OK")->show();
+    FLAlertLayer::create("DECO",
+        "Deco created! Blocks, spikes, pads and orbs from the generated layout have been decorated.",
+        "OK")->show();
 }
 
 void LayoutGeneratorLayer::playtestStopped() {
