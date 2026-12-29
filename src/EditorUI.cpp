@@ -16,7 +16,7 @@ class $modify(EditorUI) {
             return false;
         }
 
-        auto buildSprite = ButtonSprite::createWithSpriteFrameName("button.png"_spr);
+        auto buildSprite = ButtonSprite::create("LAYOUT", "goldFont.fnt", "GJ_button_01.png", 0.8f);
         buildSprite->setScale(0.83f);
         auto buildButton = CCMenuItemSpriteExtra::create(
             buildSprite, getBuilder(), menu_selector(LayoutGeneratorLayer::onBuildButton));
