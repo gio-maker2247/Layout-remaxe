@@ -40,11 +40,39 @@ void LayoutGeneratorLayer::reset() {
     m_boundsCeil = 1300.f;
     m_boundsFloor = 90.f;
     m_canPlaceNextFrame = true;
-    m_elapsedTime =
-        LevelEditorLayer::get()->m_levelSettings->m_songOffset + .133f;  // offset for better sync
+    const auto difficulty = mod->getSettingValue<std::string>("difficulty");
+    m_difficultyLevel =
+        difficulty == "Easy" ? 0.f : difficulty == "Normal" ? 1.f :
+        difficulty == "Hard" ? 2.f : difficulty == "Harder" ? 3.f :
+        difficulty == "Insane" ? 4.f : difficulty == "Easy Demon" ? 5.f :
+        difficulty == "Medium Demon" ? 6.f : difficulty == "Hard Demon" ? 7.f :
+        difficulty == "Insane Demon" ? 8.f : 9.f;
+    m_elapsedTime = LevelEditorLayer::get()->m_levelSettings->m_songOffset + .133f;  // offset for better sync
     // m_fishId = 0; // no need to reset
     m_gamemodePortalY = 0.f;
-    m_halfBeatCount = (int)(m_elapsedTime / (60.f / mod->getSettingValue<float>("bpm")) * 2.f);
+    // Use the BPM belonging to the selected/auto-detected Geometry Dash song.
+    // Official song tracks are resolved by the game's own LevelTools table.
+    int syncTrack = LevelEditorLayer::get()->m_levelSettings->m_audioTrack;
+    const auto songChoice = mod->getSettingValue<std::string>("song");
+    static const std::vector<std::string> officialSongs = {
+        "Stereo Madness", "Back on Track", "Polargeist", "Dry Out", "Base After Base",
+        "Can't Let Go", "Jumper", "Time Machine", "Cycles", "xStep", "Clutterfunk",
+        "Theory of Everything", "Electroman Adventures", "Clubstep", "Electrodynamix",
+        "Hexagon Force", "Blast Processing", "Theory of Everything 2", "Geometrical Dominator",
+        "Deadlocked", "Fingerdash", "Dash", "Explorers", "The Seven Seas", "Viking Arena",
+        "Airborne Robots", "Secret", "Payload", "Beast Mode", "Machina", "Years", "Frontlines",
+        "Space Pirates", "Striker", "Embers", "Round 1", "Monster Dance Off", "Press Start",
+        "Nock Em", "Power Trip"
+    };
+    if (songChoice != "Auto-detect (level song)") {
+        auto it = std::find(officialSongs.begin(), officialSongs.end(), songChoice);
+        if (it != officialSongs.end()) syncTrack = static_cast<int>(std::distance(officialSongs.begin(), it));
+    }
+    m_bpm = static_cast<float>(LevelTools::getAudioBPM(syncTrack));
+    // Custom songs may not expose BPM through the official track table.
+    // Keep a conservative fallback rather than pretending their BPM was detected.
+    if (m_bpm < 1.f) m_bpm = 120.f;
+    m_halfBeatCount = (int)(m_elapsedTime / (60.f / m_bpm) * 2.f);
     m_hasTappedThisGamemode = false;
     m_lastPlacedFish = nullptr;
     m_lastPlacedFishPos = CCPoint{};
@@ -166,7 +194,7 @@ void LayoutGeneratorLayer::update(float dt) {
     // when positioning the music: (song offset + level time).
     m_elapsedTime = editor->m_gameState.m_levelTime + editor->m_levelSettings->m_songOffset + .133f;
 
-    const float spb = 60.f / mod->getSettingValue<float>("bpm");
+    const float spb = 60.f / m_bpm;
     const bool useRandomClicks = true;
     bool onBeat = false;
     bool onHalfBeat = false;
@@ -206,7 +234,8 @@ void LayoutGeneratorLayer::update(float dt) {
         }
     }
     // half beat
-    else if ((pd->gamemode & PoolState::FLYING || utils::random::chance(3.0 / 4.0)) && onHalfBeat) {
+    else if ((pd->gamemode & PoolState::FLYING ||
+              utils::random::chance(0.35 + m_difficultyLevel * 0.065f)) && onHalfBeat) {
         shouldPlace = true;
     }
 
@@ -721,14 +750,7 @@ const PoolObject* LayoutGeneratorLayer::fishLegally(PlayerData* pd, float dt, in
 
         // Difficulty changes the selection weights, while the legality checks
         // below still prevent combinations that would make the layout unfair.
-        const auto difficulty = mod->getSettingValue<std::string>("difficulty");
-        const int difficultyLevel =
-            difficulty == "Easy" ? 0 : difficulty == "Normal" ? 1 :
-            difficulty == "Hard" ? 2 : difficulty == "Harder" ? 3 :
-            difficulty == "Insane" ? 4 : difficulty == "Easy Demon" ? 5 :
-            difficulty == "Medium Demon" ? 6 : difficulty == "Hard Demon" ? 7 :
-            difficulty == "Insane Demon" ? 8 : 9;
-        const float challenge = static_cast<float>(difficultyLevel) / 9.f;
+        const float challenge = m_difficultyLevel / 9.f;
         if (fish->tags & PoolTag::JUMP_HIGH) weight *= 0.35f + challenge * 2.0f;
         if (fish->tags & PoolTag::JUMP) weight *= 1.0f + challenge * 0.6f;
         if (fish->tap & PoolTap::TAP_OR_HOLD) weight *= 1.0f + challenge * 0.8f;
