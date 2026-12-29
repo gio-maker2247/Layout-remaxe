@@ -8,9 +8,9 @@
   },
   "id": "gio-maker2247.layout-remake",
   "name": "Layout Remake",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "developer": "gio-maker2247",
-  "description": "Generates music-synced playable layouts with layered rate-style block interiors and full-scene decoration.",
+  "description": "Generates music-synced playable layouts with multi-layer luminous block-face architecture, dense rate-style details, and full-scene decoration.",
   "dependencies": {
     "geode.node-ids": ">=v1.23.3"
   },
