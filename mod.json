@@ -8,9 +8,9 @@
   },
   "id": "gio-maker2247.layout-remake",
   "name": "Layout Remake",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "developer": "gio-maker2247",
-  "description": "Generates playable layouts using the song selected in the Geometry Dash level settings and the chosen difficulty profile.",
+  "description": "Generates playable layouts using the selected Geometry Dash song, saved song guidelines when available, and the chosen difficulty profile.",
   "dependencies": {
     "geode.node-ids": ">=v1.23.3"
   },
