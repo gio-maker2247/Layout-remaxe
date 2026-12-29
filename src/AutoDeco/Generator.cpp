@@ -290,7 +290,52 @@ Output generate(std::vector<LayoutObject> const& layout, Options const& opt) {
         }
     }
 
-    // ---- 3. Decoration growing out of top surfaces ---------------------------
+    // ---- 3. Layered block interiors -----------------------------------------
+    // Rate-style blocks need their own designed face, not just an outline.
+    // Build a compact multi-layer inlay inside every generated solid block:
+    // dark inset plate, geometric frame, central emblem and four corner details.
+    // All pieces use original non-solid Geometry Dash decoration objects.
+    for (auto c : src) {
+        if (em.full()) break;
+        const float cx = c.x * CELL + CELL * 0.5f;
+        const float cy = c.y * CELL + CELL * 0.5f;
+
+        // Recessed plate and a bright geometric frame.
+        em.object(148, cx, cy, 0.f, 0.72f, false, false,
+                  Slot::Dark, Slot::Secondary, 3, 2);
+        em.object(53, cx, cy, 45.f, 0.62f, false, false,
+                  Slot::Accent, Slot::Primary, 3, 3);
+
+        // A central emblem varies deterministically between diamond and pulse.
+        if (rng.chance(0.55f)) {
+            em.object(51, cx, cy, 0.f, 0.34f, false, false,
+                      Slot::Glow, Slot::Glow, 3, 4);
+        } else {
+            em.object(50, cx, cy, 0.f, 0.30f, false, false,
+                      Slot::Light, Slot::Accent, 3, 4);
+        }
+
+        // Four inset corner studs make the face read as a constructed block.
+        const float ox = 9.0f;
+        const float oy = 9.0f;
+        for (int sx : {-1, 1}) {
+            for (int sy : {-1, 1}) {
+                if (em.full()) break;
+                em.object(149, cx + sx * ox, cy + sy * oy,
+                          (sx == sy) ? 0.f : 90.f, 0.22f, false, false,
+                          Slot::Secondary, Slot::Accent, 3, 5);
+            }
+        }
+
+        // A fine central crossbar gives the inset a layered, technical finish.
+        if (!em.full()) {
+            em.object(1292, cx, cy, 0.f, 0.36f, false, false,
+                      Slot::Glow, Slot::Glow, 3, 6);
+        }
+    }
+
+    // ---- 4. Decoration growing out of top surfaces ---------------------------
+
     if (opt.topDecor && !preset.top.empty()) {
         float p = scaled(preset.topChance);
         for (auto c : src) {
@@ -301,7 +346,7 @@ Output generate(std::vector<LayoutObject> const& layout, Options const& opt) {
         }
     }
 
-    // ---- 4. Decoration along the ground line ---------------------------------
+    // ---- 5. Decoration along the ground line ---------------------------------
     if (opt.groundDecor && !preset.top.empty()) {
         float p = scaled(preset.topChance * 0.7f);
         for (int cx = minCx; cx <= maxCx; ++cx) {
@@ -312,7 +357,7 @@ Output generate(std::vector<LayoutObject> const& layout, Options const& opt) {
         }
     }
 
-    // ---- 5. Hanging decoration under ceilings / platforms ---------------------
+    // ---- 6. Hanging decoration under ceilings / platforms ---------------------
     if (opt.hangDecor && !preset.hang.empty()) {
         float p = scaled(preset.hangChance);
         for (auto c : src) {
@@ -323,7 +368,7 @@ Output generate(std::vector<LayoutObject> const& layout, Options const& opt) {
         }
     }
 
-    // ---- 6. Wall decoration ----------------------------------------------------
+    // ---- 7. Wall decoration ----------------------------------------------------
     if (opt.sideDecor && !preset.top.empty()) {
         float p = scaled(preset.sideChance);
         std::vector<Piece const*> eligible;
@@ -340,7 +385,7 @@ Output generate(std::vector<LayoutObject> const& layout, Options const& opt) {
         }
     }
 
-    // ---- 7. Props (gears, skulls, orbs) resting on surfaces ------------------
+    // ---- 8. Props (gears, skulls, orbs) resting on surfaces ------------------
     if (opt.props && !preset.props.empty()) {
         float p = scaled(preset.propChance);
         for (auto c : src) {
@@ -350,7 +395,7 @@ Output generate(std::vector<LayoutObject> const& layout, Options const& opt) {
         }
     }
 
-    // ---- 8. Background shapes scattered around the layout --------------------
+    // ---- 9. Background shapes scattered around the layout --------------------
     if (opt.background && !preset.bg.empty() && preset.bgChance > 0.f) {
         float spacing = 260.f - (260.f - 100.f) * d;
         float x0 = (minCx - 3) * CELL, x1 = (maxCx + 3) * CELL;
@@ -377,7 +422,7 @@ Output generate(std::vector<LayoutObject> const& layout, Options const& opt) {
 
     out.capped = em.full();
 
-    // ---- 9. Colour triggers that apply the palette ---------------------------
+    // ---- 10. Colour triggers that apply the palette --------------------------
     if (opt.colors) {
         float tx = std::min(-15.f, minCx * CELL - 30.f);
         float ty = (maxCy + 6) * CELL;
