@@ -8,9 +8,9 @@
   },
   "id": "gio-maker2247.layout-remake",
   "name": "Layout Remake",
-  "version": "0.7.5",
+  "version": "0.7.6",
   "developer": "gio-maker2247",
-  "description": "Generates playable layouts using the active song playback clock and adaptive audio transient timing, with gameplay decoration.",
+  "description": "Generates playable layouts using the active song playback clock; DECO recolors existing generated gameplay objects in place without creating new objects.",
   "dependencies": {
     "geode.node-ids": ">=v1.23.3"
   },
