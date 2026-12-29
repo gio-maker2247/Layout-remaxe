@@ -1540,6 +1540,7 @@ void LayoutGeneratorLayer::onDecoButton(CCObject*) {
 
 void LayoutGeneratorLayer::playtestStopped() {
     m_isBuilding = false;
+    if (auto audio = FMODAudioEngine::sharedEngine()) audio->disableMetering();
 
     // add undo steps for creating and selecting the generated objects
     auto editor = LevelEditorLayer::get();
