@@ -46,7 +46,6 @@ void LayoutGeneratorLayer::reset() {
     m_gamemodePortalY = 0.f;
     m_halfBeatCount = (int)(m_elapsedTime / (60.f / mod->getSettingValue<float>("bpm")) * 2.f);
     m_hasTappedThisGamemode = false;
-    m_isClickingLastFrame = false;
     m_lastPlacedFish = nullptr;
     m_lastPlacedFishPos = CCPoint{};
     m_lastPlacedJumpIndicator = nullptr;
@@ -931,9 +930,6 @@ void LayoutGeneratorLayer::placeFish(PlayerData* pd, const PoolObject* fish, boo
     if (fish->tags & PoolTag::SPIDER &&
         // only if block generation is enabled
         mod->getSettingValue<bool>("blocks-enabled") &&
-        // if usePlayerClicks is true, it won't work. the player would already have teleported
-        // before it has the chance to place the block.
-        (!mod->getSettingValue<bool>("use-player-clicks") || !(fish->tags & PoolTag::BLOCK)) &&
         // ensure the fish was actually placed
         shouldPlace) {
         bool up = pd->isUpsideDown() != (bool)(fish->tags & PoolTag::GRAVITY);
@@ -969,18 +965,6 @@ void LayoutGeneratorLayer::placeFish(PlayerData* pd, const PoolObject* fish, boo
         }
         if (didPlace && pd->state & PoolState::GAMEMODE_WAVE) {
             placeDBlock(pos);
-        }
-    }
-
-    // force trigger rings when flying (AFTER spider ground)
-    if (mod->getSettingValue<bool>("use-player-clicks") && pd->state & PoolState::FLYING &&
-        fish->tags & PoolTag::RING_LATE && shouldPlace) {
-        if (pd->state & PoolState::GAMEMODE_SWING) {
-            pd->player->flipGravity(!pd->isUpsideDown(), true);
-        }
-        pd->player->pushButton(PlayerButton::Jump);
-        if (pd->state & PoolState::TAP_FLYING && m_lastPlacedJumpIndicator) {
-            editor->removeObject(m_lastPlacedJumpIndicator, true);
         }
     }
 
