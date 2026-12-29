@@ -1,5 +1,7 @@
 #include "PlayerData.hpp"
 
+#include <cmath>
+
 #include "../PlayerObject.cpp"
 
 void PlayerData::setPlayer(PlayerObject* player) {
@@ -57,16 +59,23 @@ void PlayerData::storeState() {
         state |= PoolState::SIZE_NORMAL;
     }
 
-    if (player->m_playerSpeed == 0.7f) {
+    // Compare with a tolerance: physics values can contain tiny float rounding
+    // differences, which otherwise leave the generator without a speed state.
+    const float speed = player->m_playerSpeed;
+    if (std::fabs(speed - 0.7f) < 0.02f) {
         state |= PoolState::SPEED_SLOW;
-    } else if (player->m_playerSpeed == 0.9f) {
+    } else if (std::fabs(speed - 0.9f) < 0.02f) {
         state |= PoolState::SPEED_NORMAL;
-    } else if (player->m_playerSpeed == 1.1f) {
+    } else if (std::fabs(speed - 1.1f) < 0.02f) {
         state |= PoolState::SPEED_2;
-    } else if (player->m_playerSpeed == 1.3f) {
+    } else if (std::fabs(speed - 1.3f) < 0.02f) {
         state |= PoolState::SPEED_3;
-    } else if (player->m_playerSpeed == 1.6f) {
+    } else if (std::fabs(speed - 1.6f) < 0.02f) {
         state |= PoolState::SPEED_4;
+    } else {
+        // Preserve a usable state if the engine reports a slightly different
+        // value for a speed portal or a future game update.
+        state |= PoolState::SPEED_NORMAL;
     }
 
     state |= gamemode;
