@@ -50,27 +50,13 @@ void LayoutGeneratorLayer::reset() {
     m_elapsedTime = LevelEditorLayer::get()->m_levelSettings->m_songOffset + .133f;  // offset for better sync
     // m_fishId = 0; // no need to reset
     m_gamemodePortalY = 0.f;
-    // Use the BPM belonging to the selected/auto-detected Geometry Dash song.
-    // Official song tracks are resolved by the game's own LevelTools table.
-    int syncTrack = LevelEditorLayer::get()->m_levelSettings->m_audioTrack;
-    const auto songChoice = mod->getSettingValue<std::string>("song");
-    static const std::vector<std::string> officialSongs = {
-        "Stereo Madness", "Back on Track", "Polargeist", "Dry Out", "Base After Base",
-        "Can't Let Go", "Jumper", "Time Machine", "Cycles", "xStep", "Clutterfunk",
-        "Theory of Everything", "Electroman Adventures", "Clubstep", "Electrodynamix",
-        "Hexagon Force", "Blast Processing", "Theory of Everything 2", "Geometrical Dominator",
-        "Deadlocked", "Fingerdash", "Dash", "Explorers", "The Seven Seas", "Viking Arena",
-        "Airborne Robots", "Secret", "Payload", "Beast Mode", "Machina", "Years", "Frontlines",
-        "Space Pirates", "Striker", "Embers", "Round 1", "Monster Dance Off", "Press Start",
-        "Nock Em", "Power Trip"
-    };
-    if (songChoice != "Auto-detect (level song)") {
-        auto it = std::find(officialSongs.begin(), officialSongs.end(), songChoice);
-        if (it != officialSongs.end()) syncTrack = static_cast<int>(std::distance(officialSongs.begin(), it));
-    }
+    // Read the song directly from the level. This works with official tracks,
+    // Newgrounds songs and Music Library selections; never map a short hard-coded list.
+    auto* level = LevelEditorLayer::get()->m_level;
+    const int syncTrack = level ? level->m_audioTrack : 0;
     m_bpm = static_cast<float>(LevelTools::getAudioBPM(syncTrack));
-    // Custom songs may not expose BPM through the official track table.
-    // Keep a conservative fallback rather than pretending their BPM was detected.
+    // Custom songs may not have a BPM entry in the official track table.
+    // In that case retain the safe fallback until an actual beat grid is available.
     if (m_bpm < 1.f) m_bpm = 120.f;
     m_halfBeatCount = (int)(m_elapsedTime / (60.f / m_bpm) * 2.f);
     m_hasTappedThisGamemode = false;
