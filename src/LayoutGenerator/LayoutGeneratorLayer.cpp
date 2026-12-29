@@ -163,9 +163,12 @@ void LayoutGeneratorLayer::update(float dt) {
     }
 
     // place object on beat (spb = seconds per beat)
+    // Read the live editor gameplay clock. The game uses this same clock
+    // when positioning the music: (song offset + level time).
+    m_elapsedTime = editor->m_gameState.m_levelTime + editor->m_levelSettings->m_songOffset + .133f;
+
     const float spb = 60.f / mod->getSettingValue<float>("bpm");
-    const bool usePlayerClicks = mod->getSettingValue<bool>("use-player-clicks");
-    const bool useRandomClicks = !usePlayerClicks;
+    const bool useRandomClicks = true;
     bool onBeat = false;
     bool onHalfBeat = false;
     if ((int)(m_elapsedTime / spb * 2.f) > m_halfBeatCount) {
@@ -179,32 +182,6 @@ void LayoutGeneratorLayer::update(float dt) {
     int requireTap = 0;
     if (m_placeAgainTimer >= 0) {
         m_placeAgainTimer--;
-    }
-    if (usePlayerClicks) {
-        if (pd->isClicking() && !pd->player->m_isDashing) {
-            requireTap |= PoolTap::TAP | PoolTap::HOLD;
-            if (pd->state & PoolState::NOT_FLYING) {
-                // tap is buffered
-                if (pd->player->m_stateRingJump) {
-                    shouldPlace = true;
-                } else {
-                    excludeTags |= PoolTag::RING_BUFFERED;
-                }
-            } else {
-                if (!m_isClickingLastFrame) {
-                    shouldPlace = true;
-                } else {
-                    excludeTags |= PoolTag::RING;
-                }
-            }
-
-            // stop placing block platform
-            if (m_lastPlacedFish && m_lastPlacedFish->keepActive) {
-                m_lastPlacedFish = nullptr;
-            }
-        } else {
-            requireTap |= PoolTap::NO | PoolTap::ANY;
-        }
     }
 
     if (shouldPlace)
@@ -661,10 +638,6 @@ void LayoutGeneratorLayer::update(float dt) {
                 pd->player->releaseButton(PlayerButton::Jump);
             }
         }
-    } else {
-        if (pd->isClicking()) {
-            m_hasTappedThisGamemode = true;
-        }
     }
 
     // mark that a fish was placed here
@@ -672,8 +645,6 @@ void LayoutGeneratorLayer::update(float dt) {
         placeDebugTrailBar(pd->pos);
     }
 
-    m_elapsedTime += dt;
-    m_isClickingLastFrame = pd->isClicking();
     m_lastPlayerGamemode = pd->gamemode;
 }
 
@@ -699,8 +670,7 @@ const PoolObject* LayoutGeneratorLayer::fishLegally(PlayerData* pd, float dt, in
 
     const int blindScanBehind = (int)(.3f / dt);
     bool isBlind = false;
-    if (!mod->getSettingValue<bool>("use-player-clicks") &&
-        m_playerTrail.size() > blindScanBehind && pd->state & PoolState::NO_BOUNDS)
+    if (m_playerTrail.size() > blindScanBehind && pd->state & PoolState::NO_BOUNDS)
         isBlind =
             abs(pd->pos.y - m_playerTrail[m_playerTrail.size() - blindScanBehind].pos.y) > 130.f;
 
@@ -749,6 +719,23 @@ const PoolObject* LayoutGeneratorLayer::fishLegally(PlayerData* pd, float dt, in
         if (m_tapBalance > 0 && fish->tap & (PoolTap::TAP_OR_HOLD | PoolTap::RANDOM)) {
             weight = 1.f / m_tapBalance;
         }
+
+        // Difficulty changes the selection weights, while the legality checks
+        // below still prevent combinations that would make the layout unfair.
+        const auto difficulty = mod->getSettingValue<std::string>("difficulty");
+        const int difficultyLevel =
+            difficulty == "Easy" ? 0 : difficulty == "Normal" ? 1 :
+            difficulty == "Hard" ? 2 : difficulty == "Harder" ? 3 :
+            difficulty == "Insane" ? 4 : difficulty == "Easy Demon" ? 5 :
+            difficulty == "Medium Demon" ? 6 : difficulty == "Hard Demon" ? 7 :
+            difficulty == "Insane Demon" ? 8 : 9;
+        const float challenge = static_cast<float>(difficultyLevel) / 9.f;
+        if (fish->tags & PoolTag::JUMP_HIGH) weight *= 0.35f + challenge * 2.0f;
+        if (fish->tags & PoolTag::JUMP) weight *= 1.0f + challenge * 0.6f;
+        if (fish->tap & PoolTap::TAP_OR_HOLD) weight *= 1.0f + challenge * 0.8f;
+        if (fish->tags & PoolTag::RING) weight *= 1.0f + challenge * 0.5f;
+        if ((fish->tags & PoolTag::BLOCK) && !(fish->tags & PoolTag::JUMP))
+            weight *= 1.0f - challenge * 0.4f;
 
         if (pd->state & PoolState::NO_BOUNDS || pd->isCameraFree()) {
             // hitting the bounds kills you
