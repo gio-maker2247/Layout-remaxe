@@ -1,6 +1,9 @@
 #include "LayoutGeneratorLayer.hpp"
 
+#include <algorithm>
+#include <cmath>
 #include <sstream>
+#include <string>
 
 #include <Geode/ui/GeodeUI.hpp>
 
