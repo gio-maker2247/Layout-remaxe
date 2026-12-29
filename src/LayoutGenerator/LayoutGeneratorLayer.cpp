@@ -216,27 +216,33 @@ void LayoutGeneratorLayer::update(float dt) {
     // when positioning the music: (song offset + level time).
     m_elapsedTime = editor->m_gameState.m_levelTime + editor->m_levelSettings->m_songOffset + .133f;
 
-    const float spb = 60.f / m_bpm;
+    const float spb = 60.f / std::max(m_bpm, 1.f);
     const bool useRandomClicks = true;
     bool onBeat = false;
     bool onHalfBeat = false;
 
+    // Advance the subdivision clock from the same live level clock that drives
+    // the selected song. Do this even when editor guidelines exist: the old
+    // code disabled half-beat events whenever guidelines were present, which
+    // made difficulty density inconsistent and caused missed subdivisions.
+    const int currentHalfBeat = static_cast<int>(std::floor(
+        std::max(0.f, m_elapsedTime) / (spb * 0.5f)));
+    if (currentHalfBeat > m_halfBeatCount) {
+        onHalfBeat = true;
+        onBeat = (currentHalfBeat % 2 == 0);
+        m_halfBeatCount = currentHalfBeat;
+    }
+
+    // Saved guidelines are authoritative beat anchors when available. They
+    // replace the BPM-derived full-beat flag, but never suppress subdivisions.
     if (!m_beatTimes.empty()) {
-        // Consume every guideline crossed since the previous frame. This avoids
-        // losing beats when a frame takes longer than one update interval.
+        bool crossedGuideline = false;
         while (m_nextBeatIndex < m_beatTimes.size() &&
                m_beatTimes[m_nextBeatIndex] <= m_elapsedTime) {
-            onBeat = true;
+            crossedGuideline = true;
             ++m_nextBeatIndex;
         }
-    } else {
-        // BPM fallback for levels that do not contain a saved beat grid.
-        const int currentHalfBeat = static_cast<int>(m_elapsedTime / spb * 2.f);
-        if (currentHalfBeat > m_halfBeatCount) {
-            onHalfBeat = true;
-            onBeat = (m_halfBeatCount % 2 == 0);
-            m_halfBeatCount = currentHalfBeat;
-        }
+        onBeat = crossedGuideline;
     }
 
     bool shouldPlace = false;
