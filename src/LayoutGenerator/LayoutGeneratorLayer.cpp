@@ -8,6 +8,7 @@
 #include <Geode/ui/GeodeUI.hpp>
 
 #include "../GameObjectPool/GameObjectPool.hpp"
+#include "../AutoDeco/Generator.hpp"
 #include "../PlayerData/PlayerData.hpp"
 #include "../PlayerObject.cpp"
 #include "../PoolObject/PoolObject.hpp"
@@ -41,6 +42,8 @@ bool LayoutGeneratorLayer::init() {
 void LayoutGeneratorLayer::reset() {
     auto mod = Mod::get();
 
+    m_generatedLayoutObjectUniqueIds.clear();
+    m_decoratedLayoutObjectUniqueIds.clear();
     m_isBuilding = true;
     m_boundsCeil = 1300.f;
     m_boundsFloor = 90.f;
@@ -712,6 +715,7 @@ GameObject* LayoutGeneratorLayer::createObject(int key, CCPoint position) {
     if (auto editor = LevelEditorLayer::get()) {
         if (auto object = editor->createObject(key, position, true)) {
             m_placedObjectUniqueIds.insert(object->m_uniqueID);
+            if (m_isBuilding) m_generatedLayoutObjectUniqueIds.insert(object->m_uniqueID);
             return object;
         }
     }
@@ -1345,6 +1349,92 @@ void LayoutGeneratorLayer::onSettingsButton(CCObject*) {
     // }
 
     geode::openSettingsPopup(Mod::get(), false);
+}
+
+
+void LayoutGeneratorLayer::onDecoButton(CCObject*) {
+    auto editor = LevelEditorLayer::get();
+    if (!editor || !editor->m_editorUI) return;
+
+    std::vector<autodeco::LayoutObject> layout;
+    std::vector<int> sourceIds;
+
+    for (auto object : CCArrayExt<GameObject*>(editor->m_objects)) {
+        if (!object) continue;
+        if (!m_generatedLayoutObjectUniqueIds.contains(object->m_uniqueID)) continue;
+        if (object->m_objectID != ObjectId::BLOCK) continue;
+        if (m_decoratedLayoutObjectUniqueIds.contains(object->m_uniqueID)) continue;
+
+        auto pos = object->getPosition();
+        layout.push_back(autodeco::LayoutObject{
+            .x = pos.x,
+            .y = pos.y,
+            .kind = autodeco::Kind::Solid,
+            .selected = true
+        });
+        sourceIds.push_back(object->m_uniqueID);
+    }
+
+    if (layout.empty()) {
+        FLAlertLayer::create(
+            "DECO",
+            m_generatedLayoutObjectUniqueIds.empty()
+                ? "No Layout Remake layout found in this level. Generate a layout first."
+                : "No undecorated blocks from the Layout Remake layout were found.",
+            "OK")->show();
+        return;
+    }
+
+    autodeco::Options options;
+    options.presetIndex = 1; // Acheron: a proven rate-style red/charcoal decoration set.
+    options.density = 0.72f;
+    options.seed = static_cast<uint32_t>(layout.size() * 7919u + 17u);
+    options.outlines = true;
+    options.glow = true;
+    options.topDecor = true;
+    options.groundDecor = true;
+    options.hangDecor = true;
+    options.sideDecor = true;
+    options.props = true;
+    options.background = true;
+    options.colors = true;
+    options.recolorLayout = false; // never recolor objects outside this generated layout.
+    options.maxObjects = 5000;
+
+    auto generated = autodeco::generate(layout, options);
+    if (!generated.error.empty() || generated.chunks.empty()) {
+        FLAlertLayer::create("DECO",
+            generated.error.empty() ? "No decoration could be generated for this layout."
+                                    : generated.error.c_str(),
+            "OK")->show();
+        return;
+    }
+
+    auto undo = CCArray::create();
+    int createdCount = 0;
+    for (auto const& chunk : generated.chunks) {
+        auto made = editor->createObjectsFromString(chunk, true, true);
+        if (!made) continue;
+        for (auto object : CCArrayExt<GameObject*>(made)) {
+            if (!object) continue;
+            undo->addObject(object);
+            ++createdCount;
+        }
+    }
+
+    if (createdCount == 0) {
+        FLAlertLayer::create("DECO", "Geometry Dash could not create the decoration objects.", "OK")->show();
+        return;
+    }
+
+    for (int id : sourceIds) m_decoratedLayoutObjectUniqueIds.insert(id);
+    editor->dirtifyTriggers();
+    if (undo->count() > 0) {
+        editor->m_undoObjects->addObject(UndoObject::createWithArray(undo, UndoCommand::Paste));
+        editor->m_editorUI->updateButtons();
+    }
+
+    FLAlertLayer::create("DECO", "Deco created! The generated gameplay has been kept in its original positions.", "OK")->show();
 }
 
 void LayoutGeneratorLayer::playtestStopped() {
