@@ -214,7 +214,21 @@ void LayoutGeneratorLayer::update(float dt) {
     // place object on beat (spb = seconds per beat)
     // Read the live editor gameplay clock. The game uses this same clock
     // when positioning the music: (song offset + level time).
-    m_elapsedTime = editor->m_gameState.m_levelTime + editor->m_levelSettings->m_songOffset + .133f;
+    // Prefer the actual FMOD channel clock for the active level song (music ID 0).
+    // It follows the selected custom/Newgrounds audio instead of relying on levelTime.
+    bool hasLiveSongClock = false;
+    if (auto audio = FMODAudioEngine::sharedEngine()) {
+        if (auto channel = audio->getActiveMusicChannel(0)) {
+            unsigned int positionMS = 0;
+            if (channel->getPosition(&positionMS, FMOD_TIMEUNIT_MS) == FMOD_OK) {
+                m_elapsedTime = static_cast<float>(positionMS) / 1000.f + .133f;
+                hasLiveSongClock = true;
+            }
+        }
+    }
+    if (!hasLiveSongClock) {
+        m_elapsedTime = editor->m_gameState.m_levelTime + editor->m_levelSettings->m_songOffset + .133f;
+    }
 
     const float spb = 60.f / std::max(m_bpm, 1.f);
     const bool useRandomClicks = true;
