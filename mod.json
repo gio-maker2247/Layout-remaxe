@@ -8,9 +8,9 @@
   },
   "id": "gio-maker2247.layout-remake",
   "name": "Layout Remake",
-  "version": "0.7.4",
+  "version": "0.7.5",
   "developer": "gio-maker2247",
-  "description": "Generates music-synced playable layouts with multi-layer block decoration plus dedicated spike, pad and orb treatments.",
+  "description": "Generates playable layouts using the active song playback clock and adaptive audio transient timing, with gameplay decoration.",
   "dependencies": {
     "geode.node-ids": ">=v1.23.3"
   },
