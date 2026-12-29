@@ -6,6 +6,7 @@
 #include <string>
 
 #include <Geode/ui/GeodeUI.hpp>
+#include <Geode/Bindings.hpp>
 
 #include "../GameObjectPool/GameObjectPool.hpp"
 #include "../AutoDeco/Generator.hpp"
@@ -55,7 +56,11 @@ void LayoutGeneratorLayer::reset() {
         difficulty == "Insane" ? 4.f : difficulty == "Easy Demon" ? 5.f :
         difficulty == "Medium Demon" ? 6.f : difficulty == "Hard Demon" ? 7.f :
         difficulty == "Insane Demon" ? 8.f : 9.f;
-    m_elapsedTime = LevelEditorLayer::get()->m_levelSettings->m_songOffset + .133f;  // offset for better sync
+    m_elapsedTime = LevelEditorLayer::get()->m_levelSettings->m_songOffset + .133f;  // fallback clock
+    m_previousAudioEnergy = 0.f;
+    m_energyAverage = 0.1f;
+    m_lastAudioOnset = -10.f;
+    m_detectedBeatInterval = 0.5f;
     // m_fishId = 0; // no need to reset
     m_gamemodePortalY = 0.f;
 
@@ -115,6 +120,7 @@ void LayoutGeneratorLayer::buildStart() {
     // for parsing guides:
     // use editor->m_levelSettings->m_guidelineString, split on ~0~
     reset();
+    if (auto audio = FMODAudioEngine::sharedEngine()) audio->enableMetering();
     placeCreditText("made with", CCPoint{105.f, 300.f});
     placeCreditText("layout generator", CCPoint{105.f, 285.f});
     LevelEditorLayer::get()->m_editorUI->onPlaytest(nullptr);
@@ -122,6 +128,7 @@ void LayoutGeneratorLayer::buildStart() {
 
 void LayoutGeneratorLayer::buildStop() {
     // same as EditorUI::onStopPlaytest(nullptr)
+    if (auto audio = FMODAudioEngine::sharedEngine()) audio->disableMetering();
     auto ui = LevelEditorLayer::get()->m_editorUI;
     ui->showUI(true);
     if (ui->m_isPlayingMusic) {
@@ -230,25 +237,33 @@ void LayoutGeneratorLayer::update(float dt) {
         m_elapsedTime = editor->m_gameState.m_levelTime + editor->m_levelSettings->m_songOffset + .133f;
     }
 
-    const float spb = 60.f / std::max(m_bpm, 1.f);
     const bool useRandomClicks = true;
     bool onBeat = false;
     bool onHalfBeat = false;
 
-    // Advance the subdivision clock from the same live level clock that drives
-    // the selected song. Do this even when editor guidelines exist: the old
-    // code disabled half-beat events whenever guidelines were present, which
-    // made difficulty density inconsistent and caused missed subdivisions.
-    const int currentHalfBeat = static_cast<int>(std::floor(
-        std::max(0.f, m_elapsedTime) / (spb * 0.5f)));
-    if (currentHalfBeat > m_halfBeatCount) {
-        onHalfBeat = true;
-        onBeat = (currentHalfBeat % 2 == 0);
-        m_halfBeatCount = currentHalfBeat;
+    // Detect actual energy transients from FMOD's live output meter. Since the
+    // level song is played through this engine, this also reacts to Newgrounds
+    // custom tracks. Learn the beat interval from the detected transients.
+    if (auto audio = FMODAudioEngine::sharedEngine()) {
+        const float energy = std::max(0.f, audio->getMeteringValue());
+        const float floor = std::max(0.08f, m_energyAverage);
+        const bool onset = energy > floor * 1.28f &&
+                           energy - m_previousAudioEnergy > 0.025f &&
+                           m_elapsedTime - m_lastAudioOnset > 0.18f;
+        if (onset) {
+            const float interval = m_elapsedTime - m_lastAudioOnset;
+            if (interval >= 0.25f && interval <= 1.5f) {
+                m_detectedBeatInterval = m_detectedBeatInterval * 0.65f + interval * 0.35f;
+            }
+            m_lastAudioOnset = m_elapsedTime;
+            onBeat = true;
+            onHalfBeat = true;
+        }
+        m_energyAverage = m_energyAverage * 0.94f + energy * 0.06f;
+        m_previousAudioEnergy = energy;
     }
 
-    // Saved guidelines are authoritative beat anchors when available. They
-    // replace the BPM-derived full-beat flag, but never suppress subdivisions.
+    // Saved editor guidelines remain exact anchors if the level contains them.
     if (!m_beatTimes.empty()) {
         bool crossedGuideline = false;
         while (m_nextBeatIndex < m_beatTimes.size() &&
@@ -256,7 +271,17 @@ void LayoutGeneratorLayer::update(float dt) {
             crossedGuideline = true;
             ++m_nextBeatIndex;
         }
-        onBeat = crossedGuideline;
+        onBeat = onBeat || crossedGuideline;
+        onHalfBeat = onHalfBeat || crossedGuideline;
+    }
+
+    // Difficulty changes event density, never the learned song tempo.
+    const float halfBeat = std::max(0.12f, m_detectedBeatInterval * 0.5f);
+    const int currentHalfBeat = static_cast<int>(std::floor(
+        std::max(0.f, m_elapsedTime) / halfBeat));
+    if (currentHalfBeat > m_halfBeatCount) {
+        onHalfBeat = true;
+        m_halfBeatCount = currentHalfBeat;
     }
 
     bool shouldPlace = false;
