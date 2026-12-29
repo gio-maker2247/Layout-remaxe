@@ -28,6 +28,12 @@ class LayoutGeneratorLayer : public CCLayer {
 
     float m_bpm = 120.f;
 
+    // Adaptive onset timing learned from the currently playing song.
+    float m_previousAudioEnergy = 0.f;
+    float m_energyAverage = 0.1f;
+    float m_lastAudioOnset = -10.f;
+    float m_detectedBeatInterval = 0.5f;
+
     float m_difficultyLevel = 1.f;
 
     int m_fishId = 0;
