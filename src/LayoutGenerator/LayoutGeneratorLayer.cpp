@@ -1386,8 +1386,8 @@ void LayoutGeneratorLayer::onDecoButton(CCObject*) {
     }
 
     autodeco::Options options;
-    options.presetIndex = 1; // Acheron: a proven rate-style red/charcoal decoration set.
-    options.density = 0.72f;
+    options.presetIndex = 7; // Neon Grid: magenta, violet-style contrast and luminous geometry.
+    options.density = 0.92f;
     options.seed = static_cast<uint32_t>(layout.size() * 7919u + 17u);
     options.outlines = true;
     options.glow = true;
@@ -1399,7 +1399,7 @@ void LayoutGeneratorLayer::onDecoButton(CCObject*) {
     options.background = true;
     options.colors = true;
     options.recolorLayout = false; // never recolor objects outside this generated layout.
-    options.maxObjects = 5000;
+    options.maxObjects = 12000;
 
     auto generated = autodeco::generate(layout, options);
     if (!generated.error.empty() || generated.chunks.empty()) {
