@@ -8,20 +8,20 @@
   },
   "id": "gio-maker2247.layout-remake",
   "name": "Layout Remake",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "developer": "gio-maker2247",
-  "description": "Layout Remake integrates the original ProfessorDragon Layout Generator engine. It generates playable layouts live around the player during editor playtest.",
+  "description": "Layout Remake generates playable layouts in real time, synchronized to the editor gameplay clock, with user-selected difficulty.",
   "dependencies": {
     "geode.node-ids": ">=v1.23.3"
   },
   "settings": {
     "title-general": {
-      "name": "General",
+      "name": "Layout Remake",
       "type": "title"
     },
     "bpm": {
-      "name": "BPM",
-      "description": "Song tempo used by the original generator's timing logic.",
+      "name": "Beat tempo (BPM)",
+      "description": "Tempo reference for beat placement. Gameplay timing follows the live editor clock.",
       "type": "float",
       "default": 128,
       "min": 1,
@@ -32,14 +32,8 @@
         "slider": false
       }
     },
-    "use-player-clicks": {
-      "name": "Use player clicks",
-      "description": "If enabled, gameplay forms around your clicks. Otherwise, clicks are inserted automatically.",
-      "type": "bool",
-      "default": false
-    },
     "title-generation": {
-      "name": "What to spawn",
+      "name": "Gameplay generation",
       "type": "title"
     },
     "objects": {
@@ -126,6 +120,24 @@
       "description": "Leaves an object trail behind the player while generating.",
       "type": "bool",
       "default": false
+    },
+    "difficulty": {
+      "name": "Difficulty",
+      "description": "Choose the target gameplay difficulty.",
+      "type": "string",
+      "default": "Normal",
+      "one-of": [
+        "Easy",
+        "Normal",
+        "Hard",
+        "Harder",
+        "Insane",
+        "Easy Demon",
+        "Medium Demon",
+        "Hard Demon",
+        "Insane Demon",
+        "Extreme Demon"
+      ]
     }
   },
   "tags": [
