@@ -290,48 +290,54 @@ Output generate(std::vector<LayoutObject> const& layout, Options const& opt) {
         }
     }
 
-    // ---- 3. Layered block interiors -----------------------------------------
-    // Rate-style blocks need their own designed face, not just an outline.
-    // Build a compact multi-layer inlay inside every generated solid block:
-    // dark inset plate, geometric frame, central emblem and four corner details.
-    // All pieces use original non-solid Geometry Dash decoration objects.
+    // ---- 3. Designed rate-style block faces ---------------------------------
+    // Each gameplay block receives a complete, repeatable face composition.
+    // Use known decorative IDs: 3639 hollow square, 53 pulsing diamond,
+    // 54 pulsing star, 150 pulsing cross, 1764 tiny circle, 1767 tiny rectangle.
+    // The base gameplay block is untouched; every added piece is non-solid.
     for (auto c : src) {
         if (em.full()) break;
         const float cx = c.x * CELL + CELL * 0.5f;
         const float cy = c.y * CELL + CELL * 0.5f;
+        const int motif = static_cast<int>(rng.next() % 4u);
 
-        // Recessed plate and a bright geometric frame.
-        em.object(148, cx, cy, 0.f, 0.72f, false, false,
-                  Slot::Dark, Slot::Secondary, 3, 2);
-        em.object(53, cx, cy, 45.f, 0.62f, false, false,
-                  Slot::Accent, Slot::Primary, 3, 3);
+        // Double perimeter: a strong outer contour and a smaller inset frame.
+        em.object(preset.outlineId, cx, cy, 0.f, 0.94f, false, false,
+                  Slot::Secondary, Slot::Secondary, 3, 2);
+        if (!em.full()) em.object(3639, cx, cy, 0.f, 0.68f, false, false,
+                  Slot::Accent, Slot::Accent, 3, 3);
 
-        // A central emblem varies deterministically between diamond and pulse.
-        if (rng.chance(0.55f)) {
-            em.object(51, cx, cy, 0.f, 0.34f, false, false,
-                      Slot::Glow, Slot::Glow, 3, 4);
-        } else {
-            em.object(50, cx, cy, 0.f, 0.30f, false, false,
-                      Slot::Light, Slot::Accent, 3, 4);
-        }
-
-        // Four inset corner studs make the face read as a constructed block.
-        const float ox = 9.0f;
-        const float oy = 9.0f;
+        // Four corner fasteners and short illuminated rails.
+        const float ox = 10.0f, oy = 10.0f;
         for (int sx : {-1, 1}) {
             for (int sy : {-1, 1}) {
                 if (em.full()) break;
-                em.object(149, cx + sx * ox, cy + sy * oy,
-                          (sx == sy) ? 0.f : 90.f, 0.22f, false, false,
-                          Slot::Secondary, Slot::Accent, 3, 5);
+                em.object(1764, cx + sx * ox, cy + sy * oy, 0.f, 0.85f,
+                          false, false, Slot::Light, Slot::Glow, 3, 5);
             }
         }
+        if (!em.full()) em.object(1767, cx, cy + 10.0f, 0.f, 0.72f,
+                  false, false, Slot::Accent, Slot::Secondary, 3, 4);
+        if (!em.full()) em.object(1767, cx, cy - 10.0f, 0.f, 0.72f,
+                  false, false, Slot::Accent, Slot::Secondary, 3, 4);
 
-        // A fine central crossbar gives the inset a layered, technical finish.
+        // A distinct central crest, backed by a dark pulse and a bright core.
+        if (!em.full()) em.object(50, cx, cy, 0.f, 0.48f, false, false,
+                  Slot::Dark, Slot::Dark, 3, 4);
         if (!em.full()) {
-            em.object(1292, cx, cy, 0.f, 0.36f, false, false,
-                      Slot::Glow, Slot::Glow, 3, 6);
+            const int emblem = motif == 0 ? 53 : motif == 1 ? 54 : motif == 2 ? 150 : 51;
+            em.object(emblem, cx, cy, motif == 0 ? 45.f : 0.f,
+                      motif == 2 ? 0.42f : 0.46f, false, false,
+                      Slot::Accent, Slot::Glow, 3, 6);
         }
+        if (!em.full()) em.object(1292, cx, cy, 0.f, 0.40f, false, false,
+                  Slot::Glow, Slot::Glow, 3, 7);
+
+        // Small side studs make the face read as a constructed, layered panel.
+        if (!em.full()) em.object(1764, cx - 10.0f, cy, 0.f, 0.62f,
+                  false, false, Slot::Secondary, Slot::Light, 3, 5);
+        if (!em.full()) em.object(1764, cx + 10.0f, cy, 0.f, 0.62f,
+                  false, false, Slot::Secondary, Slot::Light, 3, 5);
     }
 
     // ---- 4. Decoration growing out of top surfaces ---------------------------
