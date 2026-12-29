@@ -22,6 +22,13 @@ class $modify(EditorUI) {
             buildSprite, getBuilder(), menu_selector(LayoutGeneratorLayer::onBuildButton));
         buildButton->setID("build-button"_spr);
 
+
+        auto decoSprite = ButtonSprite::create("DECO", "goldFont.fnt", "GJ_button_02.png", 0.8f);
+        decoSprite->setScale(0.83f);
+        auto decoButton = CCMenuItemSpriteExtra::create(
+            decoSprite, getBuilder(), menu_selector(LayoutGeneratorLayer::onDecoButton));
+        decoButton->setID("deco-button"_spr);
+
         auto settingsSprite = CircleButtonSprite::createWithSpriteFrameName(
             // @geode-ignore(unknown-resource)
             "geode.loader/settings.png", 1.f, CircleBaseColor::DarkAqua);
@@ -32,8 +39,10 @@ class $modify(EditorUI) {
 
         auto menu = getChildByID("playback-menu");
         menu->addChild(buildButton);
+        menu->addChild(decoButton);
         menu->addChild(settingsButton);
         m_uiItems->addObject(buildButton);
+        m_uiItems->addObject(decoButton);
         m_uiItems->addObject(settingsButton);
         menu->updateLayout();
 
