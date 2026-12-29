@@ -25,6 +25,10 @@ class LayoutGeneratorLayer : public CCLayer {
 
     float m_elapsedTime = 0.f;
 
+    float m_bpm = 120.f;
+
+    float m_difficultyLevel = 1.f;
+
     int m_fishId = 0;
 
     float m_gamemodePortalY = 0.f;
