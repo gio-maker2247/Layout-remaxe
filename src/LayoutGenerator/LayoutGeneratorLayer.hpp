@@ -36,7 +36,6 @@ class LayoutGeneratorLayer : public CCLayer {
 
     bool m_hasTappedThisGamemode = false;
 
-    bool m_isClickingLastFrame = false;
 
     const PoolObject* m_lastPlacedFish = nullptr;
 
