@@ -1,5 +1,7 @@
 #include "LayoutGeneratorLayer.hpp"
 
+#include <sstream>
+
 #include <Geode/ui/GeodeUI.hpp>
 
 #include "../GameObjectPool/GameObjectPool.hpp"
@@ -50,15 +52,43 @@ void LayoutGeneratorLayer::reset() {
     m_elapsedTime = LevelEditorLayer::get()->m_levelSettings->m_songOffset + .133f;  // offset for better sync
     // m_fishId = 0; // no need to reset
     m_gamemodePortalY = 0.f;
-    // Read the song directly from the level. This works with official tracks,
-    // Newgrounds songs and Music Library selections; never map a short hard-coded list.
+
+    // First choice: use the actual guideline timestamps saved with this level.
+    // The string stores timestamp/color pairs separated by '~'.
+    m_beatTimes.clear();
+    m_nextBeatIndex = 0;
+    auto* settings = LevelEditorLayer::get()->m_levelSettings;
+    if (settings) {
+        std::stringstream guidelineStream(settings->m_guidelineString);
+        std::string token;
+        bool timestampToken = true;
+        while (std::getline(guidelineStream, token, '~')) {
+            if (timestampToken && !token.empty()) {
+                try {
+                    const float timestamp = std::stof(token);
+                    if (std::isfinite(timestamp) && timestamp >= 0.f) {
+                        m_beatTimes.push_back(timestamp);
+                    }
+                } catch (...) {
+                    // Ignore malformed guideline entries and continue parsing.
+                }
+            }
+            timestampToken = !timestampToken;
+        }
+    }
+    std::sort(m_beatTimes.begin(), m_beatTimes.end());
+    m_beatTimes.erase(std::unique(m_beatTimes.begin(), m_beatTimes.end()),
+                      m_beatTimes.end());
+
+    // Keep a BPM fallback for levels without saved guidelines.
     auto* level = LevelEditorLayer::get()->m_level;
     const int syncTrack = level ? level->m_audioTrack : 0;
     m_bpm = static_cast<float>(LevelTools::getAudioBPM(syncTrack));
-    // Custom songs may not have a BPM entry in the official track table.
-    // In that case retain the safe fallback until an actual beat grid is available.
     if (m_bpm < 1.f) m_bpm = 120.f;
     m_halfBeatCount = (int)(m_elapsedTime / (60.f / m_bpm) * 2.f);
+    m_nextBeatIndex = static_cast<size_t>(
+        std::lower_bound(m_beatTimes.begin(), m_beatTimes.end(), m_elapsedTime) -
+        m_beatTimes.begin());
     m_hasTappedThisGamemode = false;
     m_lastPlacedFish = nullptr;
     m_lastPlacedFishPos = CCPoint{};
@@ -184,10 +214,23 @@ void LayoutGeneratorLayer::update(float dt) {
     const bool useRandomClicks = true;
     bool onBeat = false;
     bool onHalfBeat = false;
-    if ((int)(m_elapsedTime / spb * 2.f) > m_halfBeatCount) {
-        onBeat = m_halfBeatCount % 2 == 0;
-        onHalfBeat = true;
-        m_halfBeatCount++;
+
+    if (!m_beatTimes.empty()) {
+        // Consume every guideline crossed since the previous frame. This avoids
+        // losing beats when a frame takes longer than one update interval.
+        while (m_nextBeatIndex < m_beatTimes.size() &&
+               m_beatTimes[m_nextBeatIndex] <= m_elapsedTime) {
+            onBeat = true;
+            ++m_nextBeatIndex;
+        }
+    } else {
+        // BPM fallback for levels that do not contain a saved beat grid.
+        const int currentHalfBeat = static_cast<int>(m_elapsedTime / spb * 2.f);
+        if (currentHalfBeat > m_halfBeatCount) {
+            onHalfBeat = true;
+            onBeat = (m_halfBeatCount % 2 == 0);
+            m_halfBeatCount = currentHalfBeat;
+        }
     }
 
     bool shouldPlace = false;
